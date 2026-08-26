@@ -1,0 +1,22 @@
+= Ulti-Pet and Micro-PET Family Manual
+:toc:
+:toclevels: 3
+:sectnums:
+
+This is the manual source used for GitHub Pages export.
+
+== Introduction
+
+Add your project documentation here in AsciiDoc.
+
+== Build
+
+You can build this manual locally with:
+
+----
+make html
+----
+
+== Publish
+
+Publishing is handled automatically by the GitHub Actions workflow when changes are pushed to `main`.
