@@ -1,0 +1,9 @@
+== I/O Programming
+
+// Sources: fpga/SPI.md, ultipet/README.md, Cheatsheet.adoc
+
+=== User port and joysticks (single and dual mode)
+=== SPI
+=== SPI-10 ports (5V and 3.3V)
+=== I2C and UEXT
+=== The UARTs

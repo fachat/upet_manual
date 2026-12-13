@@ -1,0 +1,4 @@
+[appendix]
+== I/O Register Summary
+
+// One table of all $e8xx addresses: PIAs, VIAs, UARTs, SIDs, SPI, DAC, control registers.

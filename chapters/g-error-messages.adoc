@@ -1,0 +1,4 @@
+[appendix]
+== Error Messages
+
+// BASIC errors, DOS/SD-card status messages.

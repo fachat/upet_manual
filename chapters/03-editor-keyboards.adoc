@@ -1,0 +1,12 @@
+== The Screen Editor and Keyboards
+
+// Sources: roms/README.md (ROM features), roms/Keys.md, roms/cbm-edit-rom, keyboard/README.md
+
+=== Editor ROM variants (extended vs. original)
+=== Special keys and key combinations
+=== Switching between text and graphics characters
+=== ESC codes
+=== Colour-PET colour codes
+=== Using a C64 keyboard
+=== Using a USB keyboard
+=== Shift lock and reset (Ulti-PET keyboard)

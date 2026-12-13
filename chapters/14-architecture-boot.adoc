@@ -1,0 +1,8 @@
+== Architecture and Boot Process
+
+// Sources: ultipet/README.md (Overview), fpga/README.md, fpga/Theory.md, roms/README.md
+
+=== Overview
+=== The FPGA's jobs
+=== The boot process: from SPI flash to the PET RESET vector
+=== Clocks and CPU speed

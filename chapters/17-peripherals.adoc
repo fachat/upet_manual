@@ -1,0 +1,18 @@
+== Peripheral Chips
+
+// Kept from the first TOC draft: one section per interface, with register addresses.
+
+=== Memory Map
+=== Video
+=== Sound
+=== Serial (RS232)
+=== IEEE488
+=== (Fast) serial IEC
+=== SPI
+=== I2C
+=== Keyboard matrix
+=== Tape
+=== RTC and settings EEPROM
+=== USB
+=== Network
+=== Interrupts

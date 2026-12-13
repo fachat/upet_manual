@@ -1,0 +1,28 @@
+[preface]
+== Preface
+
+=== My Motivation
+
+// TODO: personal story - why a PET clone, why now.
+
+=== What is the Ulti-PET and what is the Micro-PET
+
+// TODO: short family overview: Ulti-PET, Micro-PET, Ultra-CPU (+PETIO), Ultra-Bus.
+// Source: upet_family/README.adoc
+
+=== Which board has which feature
+
+// TODO: feature table, one row per feature, one column per board
+// (Micro-PET / Ulti-PET / Ultra-CPU+PETIO). Later chapters can then just say "Ulti-PET only".
+
+=== How to read this manual
+
+// TODO: Part I for users, Part II for programmers, Part III hardware reference, Part IV builders.
+
+=== Conventions used in this manual
+
+// TODO: key names (e.g. kbd:[LEFT SHIFT]), hex notation ($e800 / 59392), board-specific markers.
+
+=== Credits
+
+// TODO: Steve Gray (editor ROMs, keyboard), Michael Steil / X16 (CMDR-DOS), Supermon816 author, ...

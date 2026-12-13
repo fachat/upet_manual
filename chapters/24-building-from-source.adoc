@@ -1,0 +1,5 @@
+== Building FPGA and Firmware from Source
+
+=== Tools needed (xa65, gcc, make, Xilinx ISE)
+=== Building the firmware image
+=== Building the FPGA bitstream

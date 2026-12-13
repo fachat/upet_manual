@@ -1,0 +1,8 @@
+== Sound Programming
+
+// Sources: fpga/DAC.md, ultipet/README.md, Cheatsheet.adoc
+
+=== The PET beeper
+=== DAC audio with DMA
+=== The two SIDs (Ulti-PET)
+=== The mixer and speaker outputs

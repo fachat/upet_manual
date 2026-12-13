@@ -1,0 +1,11 @@
+== Setting Up
+
+// TODO: the C64 User's Guide chapter 1 equivalent - what to connect, in which order.
+
+=== What you need
+=== Power (USB-C)
+=== Video (VGA)
+=== Keyboards: PET N-type, PET B-type, C64, USB
+=== Mass storage: SD card or IEEE488 drive
+=== Audio: line out and speakers
+=== Switching on

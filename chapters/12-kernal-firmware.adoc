@@ -1,0 +1,6 @@
+== KERNAL and Firmware Calls
+
+=== PET KERNAL entry points
+=== The C64-compatible jump table
+=== Firmware extensions (USB, SD, IOEXT) and their hooks
+=== Calling native 65816 code from BASIC

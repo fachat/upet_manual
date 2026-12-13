@@ -1,0 +1,4 @@
+[appendix]
+== Software Compatibility
+
+// What runs and what does not, incl. the video timing limits for demos (see FAQ).

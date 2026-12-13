@@ -1,0 +1,297 @@
+== The Boot Menu and Settings
+
+// Sources: roms/boot.a65, boot_menu.a65, boot_opts.a65, boot_opts.i65, boot_ser.a65,
+// boot_rom1.a65, iecdispatch.a65, roms/README.md, roms/Keys.md
+
+The Ulti-PET and Micro-PET have no ROM chips. When you switch on, the FPGA loads a small
+boot loader from the SPI flash into RAM. The boot loader copies the character set into
+video RAM, loads the firmware extensions (SD card DOS, fast serial IEC, USB, RS232/I2C and
+the machine language monitor) into spare RAM banks, reads your saved settings, and shows
+the boot menu. Only after you pick a model does it copy that model's BASIC, KERNAL and
+editor ROMs into place and start them, just as a real PET starts from its RESET vector.
+
+This means you choose which PET you want every time you switch on or reset.
+
+=== The boot menu
+
+After power-on you see this screen, in light green on black, with a coloured bar at the
+top and bottom:
+
+....
+           MICRO-/ULTI-PET
+            (C) A.FACHAT
+
+PRESS KEY FOR BOOT OPTION:
+
+* BASIC 1 (NO C64 KBD)
+* BASIC 2 (40 COLUMNS, NO C64 KBD)
+* BASIC 4, 40 COLUMNS
+* BASIC 4, 80 COLUMNS
+* BASIC 4, 8296 (80 COLUMNS)
+
+
+
+USE LEFT-SHIFT FOR ALTERNATE SETTINGS
+USE S FOR SETTINGS, H FOR DEBUG
+
+EXPERIMENTAL USB KBD SUPPORT ON BASIC4
+
+EDIT ROMS: SJGRAY   USB: A.FACHAT
+SD/FAT32: MIST64, ZEROBYTEORG
+....
+
+The key to press for each entry is shown in reverse video. The machine starts as soon as
+you press one of these keys:
+
+[cols="1,3,4",options="header"]
+|===
+| Key | Starts | Comparable Commodore model
+
+| kbd:[1] | BASIC 1, 40 columns | PET 2001 with original ROMs
+| kbd:[2] | BASIC 2, 40 columns | PET 2001 with upgrade ROMs, CBM 3032
+| kbd:[4] | BASIC 4, 40 columns | CBM 4032
+| kbd:[8] | BASIC 4, 80 columns | CBM 8032 / 8096
+| kbd:[6] | BASIC 4, 80 columns with the 8296 memory map | CBM 8296
+| kbd:[S] | The settings screen, see <<settings-screen>> |
+| kbd:[H] | The hardware diagnostics, see <<hw-diagnostics>> |
+|===
+
+// TODO(verify): "X" is accepted as a boot key too (boot_opts.a65, chars table) and
+// currently boots like "8". roms/Keys.md calls it the planned eXtended version.
+// Document it here once it does something of its own.
+
+TIP: The 8296 entry gives you the 8296's extra 64k of RAM, banked into the upper half of
+bank 0 through the 8296 control register at $fff0. Use it for software written for the
+8296; for everything else the plain 80-column entry is the safer choice.
+
+[[alternate-settings]]
+=== Original versus extended ROMs: LEFT SHIFT
+
+Each model has two sets of settings:
+
+* *Normal* (press just the number): the extended configuration, with the extended editor
+  ROM (DOS wedge, special keys, reset into the boot menu) and, on BASIC 4, the firmware
+  extensions such as the SD card, USB and RS232.
+* *Alternate* (hold kbd:[LEFT SHIFT] while pressing the number): by default this is the
+  plain Commodore configuration, with the original ROMs and no extensions. Use it when a
+  program does not work with the extended ROMs.
+
+You can change both sets on the settings screen, so "alternate" means "whatever you saved
+in the shifted column" there.
+
+There are two exceptions to "original":
+
+* There never was an original 80-column editor ROM for the N-type (graphics) keyboard, so
+  kbd:[LEFT SHIFT] + kbd:[8] uses a contemporary adaptation.
+* The original BASIC 1 KERNAL has broken IEEE488 routines. The normal BASIC 1 entry
+  therefore loads a patched KERNAL that fixes them, and only kbd:[LEFT SHIFT] + kbd:[1]
+  gives you the original, unpatched ROM.
+
+WARNING: Use the *left* shift key. On an N-type keyboard the right shift key makes the
+boot menu think you are using a C64 keyboard, and the machine becomes unusable until you
+reset it.
+
+=== Which keyboard you can use
+
+The boot menu has no separate keyboard setting. It recognises your keyboard from the key
+you press, because each key sits at a different position in the matrix of each keyboard
+type. It then loads the matching editor ROM. This only works with keys that are
+unambiguous across all keyboard types, so not every model can be selected from every
+keyboard:
+
+[cols="2,3,3",options="header"]
+|===
+| Keyboard | Keys accepted in the boot menu | Models available
+
+| PET N-type ("graphics") | kbd:[1] kbd:[2] kbd:[4] kbd:[6] kbd:[8] kbd:[S] kbd:[H], kbd:[LEFT SHIFT] | all
+| PET B-type ("business") | kbd:[4] kbd:[6] kbd:[8] kbd:[S] kbd:[H], kbd:[LEFT SHIFT] | BASIC 4 only
+| C64 keyboard | kbd:[4] kbd:[6] kbd:[8] kbd:[S] kbd:[H], kbd:[LEFT SHIFT] | BASIC 4 only
+| USB keyboard (experimental) | as N-type, see below | BASIC 4 with USB support
+| Serial terminal | kbd:[4] kbd:[6] kbd:[8] | BASIC 4 only
+|===
+
+On a C64 keyboard, the C64 editor ROMs support the normal and shifted keys only. The
+kbd:[C=] and kbd:[CTRL] keys are currently ignored, except in the reset combination.
+
+With a USB keyboard you get the alternate settings by typing the shifted characters
+instead of holding shift: kbd:[!], kbd:["], kbd:[$], kbd:[^] and kbd:[*] stand for
+shifted 1, 2, 4, 6 and 8. On a US keyboard layout these are exactly the shifted number
+keys.
+
+Currently only US keyboard layout is supported for USB keyboards.
+
+[[serial-boot]]
+=== Booting over a serial line
+
+You can also use the machine without a keyboard or screen, from a terminal program on
+another computer connected to the serial port:
+
+. Connect the terminal to the first serial interface. Set it up with 19200 baud, 8N1.
+. Press kbd:[RETURN] in the terminal. The machine answers `ULTI-PET BOOT (4,6,8)`.
+. Type kbd:[4], kbd:[6] or kbd:[8] to start BASIC 4.
+
+After that, the serial line acts as the keyboard, and screen output, as far as it can
+be translated to ASCII, is send back over the serial line.
+
+[[settings-screen]]
+=== The settings screen
+
+Press kbd:[S] in the boot menu to open the settings screen:
+
+....
+           MICRO-/ULTI-PET
+              OPTIONS
+
+CRSR,SPC, EXIT, RESET, LOAD,SAVE FROM EE
+
+            <--NORMAL---> <--SHIFTED-->
+             1 2 4 6 8 X   1 2 4 6 8 X
+SPEED
+KERNAL
+BASIC
+EDITOR
+MONITOR
+SD-CARD
+SD UNIT
+SER IEC
+UNIT +16
+RS232/I2C
+--
+USB HID
+SCREEN COL
+....
+
+Each column is one boot menu entry. The left half holds the normal settings, the right
+half the alternate (kbd:[LEFT SHIFT]) settings. Each row is one setting. A filled circle
+means the setting is on, a dot means it is off. Settings that do not apply to a model, or
+that need hardware your board does not have, are left blank and cannot be changed.
+
+==== Keys on the settings screen
+
+[cols="1,4",options="header"]
+|===
+| Key | Action
+
+| Cursor keys | Move to a setting
+| kbd:[SPACE] | Change the setting under the cursor
+| kbd:[X] | Leave the settings screen and return to the boot menu
+| kbd:[S] | Save all settings to the EEPROM
+| kbd:[L] | Load the settings from the EEPROM again, discarding your changes
+| kbd:[R] | Reset all settings to the firmware defaults (not saved until you press kbd:[S])
+| kbd:[1] kbd:[2] kbd:[4] kbd:[6] kbd:[8] | Start that model immediately with the settings as shown
+|===
+
+IMPORTANT: Changes are only kept after a reset or power-off if you press kbd:[S].
+Starting a model directly from the settings screen uses your changes once, without
+saving them, which is handy for trying something out.
+
+==== The settings
+
+[cols="2,5,2",options="header"]
+|===
+| Setting | Meaning | Models
+
+| SPEED
+| CPU clock after start: `1`, `2` or `4` MHz, or `M` for maximum speed (13.5 MHz).
+  Press kbd:[SPACE] repeatedly to go through the values. Original PET software, especially
+  games and anything with timing loops, expects 1 MHz.
+| all
+
+| KERNAL
+| Use the extended KERNAL.
+| 1, 4, 6, 8
+
+| BASIC
+| Use the BASIC extensions.
+| 4, 6, 8
+
+| EDITOR
+| Use Steve Gray's extended editor ROM (DOS wedge, special keys, reset into the boot
+  menu) instead of the original Commodore editor ROM. For BASIC 1 this setting selects
+  the IEEE488-patched KERNAL (see <<alternate-settings>>).
+| all
+
+| MONITOR
+| Install the Supermon816 machine language monitor.
+| 4, 6, 8
+
+| SD-CARD
+| Enable the SD card DOS.
+| 4, 6, 8
+
+| SD UNIT
+| Device number of the SD card: 8, 9, 10 or 11. The SD card takes precedence over any
+  IEEE488 or serial IEC drive with the same device number.
+| 4, 6, 8
+
+| SER IEC
+| Enable the (fast) serial IEC bus for C64-style drives such as the 1541, 1571 and 1581.
+  Needs the second VIA, so it is only shown on the Ulti-PET.
+| 4, 6, 8
+
+| UNIT +16
+| Decides how IEEE488 and serial IEC drives share the device numbers. With `S`, IEEE488
+  drives keep their normal numbers 8–15, and a serial IEC drive is addressed with 16
+  added to its number (a 1541 set to 8 becomes device 24). With `P`, it is the other way
+  round: serial IEC drives use 8–15 and IEEE488 drives are reached with 16 added.
+  Ulti-PET only.
+| 4, 6, 8
+
+| RS232/I2C
+| Install the I/O extension driver: RS232 on devices 2 and 18, I2C on device 16, the
+  second tape moved to device 17 (see <<serial-devices>>).
+  Only shown when a UART is detected.
+| 4, 6, 8
+
+| USB HID
+| Enable the USB keyboard and mouse driver, even when using the normal keyboard 
+  to select the boot option. If a USB keyboard is used in the boot menu, USB HID support
+  is automatically enabled.
+| 4, 6, 8
+
+| SCREEN COL
+| Text colour: `G` green, `A` amber or `W` white, like the different PET monitors.
+| all
+|===
+
+// TODO(verify): KERNAL/BASIC "enhancements" - list what they actually add.
+
+==== Default settings
+
+When the EEPROM holds no valid settings, for example on a new board, the firmware uses
+these defaults:
+
+* *Normal column*: everything that the model supports is on. The exceptions are SPEED,
+  which is 1 MHz, SD UNIT, which is 8, and UNIT +16, which is `S`. The screen colour is
+  white for BASIC 1 and green for all other models.
+* *Shifted column*: everything is off, so you get the original Commodore ROMs at 1 MHz
+  with green text.
+
+==== Where the settings are stored
+
+The settings are kept in the small EEPROM inside the real-time clock chip on the SPI bus,
+together with a checksum. If the checksum does not match, because the EEPROM is new or
+its contents are damaged, the firmware silently falls back to the defaults. Press
+kbd:[S] on the settings screen once to store a valid set.
+
+[[hw-diagnostics]]
+=== Hardware diagnostics
+
+Press kbd:[H] in the boot menu to start the PET burn-in test program, at 1 MHz on the
+80-column screen. It is the first thing to run on a newly built board. See <<burnin-tests>> for how to read
+the results.
+
+=== Getting back to the boot menu
+
+With the extended editor ROMs, a reset brings you back to the boot menu, where you can
+pick another model:
+
+[cols="2,3",options="header"]
+|===
+| How | Works with
+
+| kbd:[@] + kbd:[LEFT SHIFT] + kbd:[RIGHT SHIFT] + kbd:[DEL] | PET graphics keyboard, extended editor ROM
+| kbd:[CTRL] + kbd:[LEFT SHIFT] + kbd:[RIGHT SHIFT] + kbd:[DEL] | C64 keyboard, extended editor ROM
+| Hold kbd:[SHIFT LOCK] for a few seconds | Ulti-PET with a keyboard that has the shift lock key on its own matrix position
+| The reset button | always
+|===

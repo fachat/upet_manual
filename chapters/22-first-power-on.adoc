@@ -1,0 +1,9 @@
+== First Power-On and Diagnostics
+
+// The FAQ says build and debugging guidelines are still missing - this is the place.
+
+=== Checks before the first power-on
+=== What you should see
+[[burnin-tests]]
+=== The hardware diagnostics (burn-in tests)
+=== Troubleshooting

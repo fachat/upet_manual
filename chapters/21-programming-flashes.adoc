@@ -1,0 +1,5 @@
+== Programming the Flash ROMs
+
+=== The FPGA configuration flash
+=== The firmware (boot) flash
+=== Which image for which board revision

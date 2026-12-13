@@ -1,0 +1,10 @@
+== Memory and Banking
+
+// Sources: fpga/README.md (Memory Map, $e801/$e802), roms/README.md (Runtime Memory Map)
+
+=== The 65816 in emulation and native mode
+=== Fast RAM and video RAM
+=== Mapping the low 32k ($e802)
+=== 8296 memory map emulation
+=== Write protection of the ROM areas
+=== Memory used by the firmware (banks 14 and 15)

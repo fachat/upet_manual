@@ -1,0 +1,9 @@
+== The Video Controller
+
+// Sources: fpga/VIDEO.md, emu/doc/VIDEO.md
+
+=== CRTC emulation
+=== Register reference
+=== Video memory layout
+=== Character generator memory
+=== Timing and compatibility

@@ -1,0 +1,4 @@
+[appendix]
+== SPI Flash Layout
+
+// Source: roms/README.md (SPI Flash Memory Map)

@@ -1,0 +1,8 @@
+== Parts and PCBs
+
+// Sources: README.adoc (Build, FAQs), board READMEs
+
+=== Which repositories you need
+=== Ordering PCBs and SMD assembly (JLCPCB)
+=== Ordering the remaining parts (Mouser BOM)
+=== Costs

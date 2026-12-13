@@ -1,0 +1,8 @@
+== Cases and Keyboards
+
+// Sources: micropet/Case/README.md, keyboard/README.md
+
+=== Micro-PET in a C64c case
+=== Ulti-PET case
+=== Building the PET keyboard replacement
+=== Keycaps and switches

@@ -1,0 +1,9 @@
+== USB, Serial and Network
+
+// Sources: roms/upet_ioext/README.md, wifi-option/README.md
+
+=== USB keyboard and mouse
+[[serial-devices]]
+=== RS232 and TTL serial (device numbers 2 and 18)
+=== I2C from BASIC (device 16)
+=== Network: Ethernet and WiFi options

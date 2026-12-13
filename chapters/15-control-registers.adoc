@@ -1,0 +1,13 @@
+== Control Registers
+
+// Source: fpga/README.md (System Control Ports)
+
+=== $e800 Register bank select
+=== $e801 Memory map control
+=== $e802 Low32k bank control
+=== $e803 Speed control
+=== $e804 Bus window
+=== $e805 Video window
+=== $e806 Page 9 map
+=== $e807 Video control
+=== 8296 control port ($fff0)

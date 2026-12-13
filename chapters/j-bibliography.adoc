@@ -1,0 +1,4 @@
+[appendix]
+== Bibliography and Links
+
+// Commodore PET manuals, Steve Gray editor ROM project, 6502.org CS/A pages, X16 docs, repositories.

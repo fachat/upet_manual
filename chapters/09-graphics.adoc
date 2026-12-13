@@ -1,0 +1,12 @@
+== Graphics Programming
+
+// Sources: fpga/README.md, fpga/VIDEO.md, Cheatsheet.adoc. Give a short BASIC example for every feature.
+
+=== Text modes: 40, 80 and up to 96x72 characters
+=== Colour: Colour-PET and attribute modes
+=== Palettes
+=== Bitmap graphics
+=== Sprites
+=== Redefining the character set
+=== Screen geometry and interlace
+=== Raster interrupts and split screens

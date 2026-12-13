@@ -1,0 +1,7 @@
+== Assembling the Boards
+
+=== Ulti-PET
+=== Micro-PET
+=== Ultra-CPU
+=== Ultra-Bus
+=== Recommended soldering order

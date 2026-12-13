@@ -1,0 +1,4 @@
+[appendix]
+== Connector Pinouts
+
+// IEEE488, user port, tape, joystick, SPI-10, UEXT, keyboard, CS/A.
