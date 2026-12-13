@@ -212,7 +212,8 @@ saving them, which is handy for trying something out.
 | all
 
 | MONITOR
-| Install the Supermon816 machine language monitor.
+| Install the Supermon816 machine language monitor. It replaces the built-in BASIC 4
+  machine language monitor.
 | 4, 6, 8
 
 | SD-CARD

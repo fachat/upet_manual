@@ -1,4 +1,319 @@
 [appendix]
 == Connector Pinouts
 
-// IEEE488, user port, tape, joystick, SPI-10, UEXT, keyboard, CS/A.
+// Source: extracted from the KiCad schematics ultipet/Board/*.kicad_sch (Ulti-PET 1.3a)
+// and micropet/Board/*.kicad_sch (Micro-PET 3.0), using the net names in the schematics.
+// Pins that connect only to passive parts (resistors, diodes, buffers) have no net name in
+// the schematic and are marked "–"; check the schematic for those.
+
+The signal names are the net names used in the schematics. Unless noted, the pinouts are
+the same on the Ulti-PET and the Micro-PET. Card-edge connectors have pins 1–12 on the top
+and A–N on the bottom, as on the PET.
+
+=== IEEE488
+
+Card edge (CN3 on the Ulti-PET, CN4 on the Micro-PET), as on the PET:
+
+[cols="1,2,1,2",options="header"]
+|===
+| Pin | Signal | Pin | Signal
+
+| 1 | DIO1 | A | DIO5
+| 2 | DIO2 | B | DIO6
+| 3 | DIO3 | C | DIO7
+| 4 | DIO4 | D | DIO8
+| 5 | EOI | E | REN
+| 6 | DAV | F | GND
+| 7 | NRFD | H | GND
+| 8 | NDAC | J | GND
+| 9 | IFC | K | GND
+| 10 | SRQ | L | GND
+| 11 | ATN | M | GND
+| 12 | GND | N | GND
+|===
+
+24-pin flat ribbon header (P3 on the Ulti-PET, P2 on the Micro-PET), same as a standard
+IEEE488 cable:
+
+[cols="1,2,1,2",options="header"]
+|===
+| Pin | Signal | Pin | Signal
+
+| 1 | DIO1 | 13 | DIO5
+| 2 | DIO2 | 14 | DIO6
+| 3 | DIO3 | 15 | DIO7
+| 4 | DIO4 | 16 | DIO8
+| 5 | EOI | 17 | GND
+| 6 | DAV | 18 | GND
+| 7 | NRFD | 19 | GND
+| 8 | NDAC | 20 | GND
+| 9 | IFC | 21 | GND
+| 10 | SRQ | 22 | GND
+| 11 | ATN | 23 | GND
+| 12 | Shield | 24 | GND
+|===
+
+// Note: the card edge symbol in the schematic connects pin E to REN, the flat cable symbol
+// has no REN (pin 17 is GND). Both are as in the schematics.
+
+=== User port
+
+Card edge (CN5 on the Ulti-PET) and header (P5 on the Ulti-PET, P3 on the Micro-PET):
+
+[cols="1,2,1,2",options="header"]
+|===
+| Pin | Signal | Pin | Signal
+
+| 1 | GND | A | GND
+| 2 | Video, optionally replaced by 5V (UPPWR) | B | CA1
+| 3 | IEEE SRQ in | C | PA0
+| 4 | IEEE EOI | D | PA1
+| 5 | Diagnostic sense | E | PA2
+| 6 | Tape 2 read | F | PA3
+| 7 | Tape write | H | PA4
+| 8 | Tape 1 read | J | PA5
+| 9 | Vertical drive | K | PA6
+| 10 | Horizontal drive (not connected) | L | PA7
+| 11 | Graphic (5V level) | M | CB2 (beeper)
+| 12 | GND | N | GND
+|===
+
+=== Tape
+
+Tape 1 card edge (CN2 on the Ulti-PET, CN3 on the Micro-PET):
+
+[cols="1,2,1,2",options="header"]
+|===
+| Pin | Signal | Pin | Signal
+
+| 1 | GND | A | GND
+| 2 | +5V | B | +5V
+| 3 | Motor (9V on the Ulti-PET) | C | Motor
+| 4 | Read | D | Read
+| 5 | Write | E | Write
+| 6 | Sense | F | Sense
+|===
+
+Tape headers (P6 = tape 1, P7 = tape 2 on the Ulti-PET):
+
+[cols="1,2,2",options="header"]
+|===
+| Pin | P6 (tape 1) | P7 (tape 2)
+
+| 1 | GND | GND
+| 2 | +5V | +5V
+| 3 | – | Motor 2
+| 4 | Read 1 | Read 2
+| 5 | Write | Write
+| 6 | Sense 1 | Sense 2
+|===
+
+=== Keyboard
+
+*PET keyboard* (P7 on the Micro-PET; pins 1–20 of J14 on the Ulti-PET):
+
+[cols="1,2,1,2",options="header"]
+|===
+| Pin | Signal | Pin | Signal
+
+| 1 | GND | 11 | Row 1 (DEC1)
+| 2 | – (key) | 12 | Row 0 (DEC0)
+| 3 | Row 9 (DEC9) | 13 | Column 7 (KI7)
+| 4 | Row 8 (DEC8) | 14 | Column 6 (KI6)
+| 5 | Row 7 (DEC7) | 15 | Column 5 (KI5)
+| 6 | Row 6 (DEC6) | 16 | Column 4 (KI4)
+| 7 | Row 5 (DEC5) | 17 | Column 3 (KI3)
+| 8 | Row 4 (DEC4) | 18 | Column 2 (KI2)
+| 9 | Row 3 (DEC3) | 19 | Column 1 (KI1)
+| 10 | Row 2 (DEC2) | 20 | Column 0 (KI0)
+|===
+
+*Extended keyboard connector* (J14 on the Ulti-PET), pins 21–30:
+
+[cols="1,2,1,2",options="header"]
+|===
+| Pin | Signal | Pin | Signal
+
+| 21 | GND | 26 | +5V
+| 22 | KSEL0 | 27 | +3.3V
+| 23 | KSEL1 | 28 | I2C SCL
+| 24 | KSEL2 | 29 | I2C SDA
+| 25 | KSEL3 | 30 | Restore (not connected)
+|===
+
+*C64 keyboard* (P2 on the Ulti-PET, P1 on the Micro-PET):
+
+[cols="1,2,1,2",options="header"]
+|===
+| Pin | Signal | Pin | Signal
+
+| 1 | GND | 12 | Row 7 → DEC0
+| 2 | (key) | 13 | Column 0 → KI7
+| 3 | Restore (not connected) | 14 | Column 1 → KI6
+| 4 | +5V | 15 | Column 2 → KI5
+| 5 | Row 0 → DEC7 | 16 | Column 3 → KI4
+| 6 | Row 1 → DEC6 | 17 | Column 4 → KI3
+| 7 | Row 2 → DEC5 | 18 | Column 5 → KI2
+| 8 | Row 3 → DEC4 | 19 | Column 6 → KI1
+| 9 | Row 4 → DEC3 | 20 | Column 7 → KI0
+| 10 | Row 5 → DEC2 | |
+| 11 | Row 6 → DEC1 | |
+|===
+
+The C64 rows and columns are connected in reverse order to the PET lines, which gives the
+C64 matrix in <<_keyboard_matrices>>.
+
+=== Joystick ports (Ulti-PET)
+
+DB9, as on the C64 (X7 and X8). Joystick 2 (X8):
+
+[cols="1,2,1,2",options="header"]
+|===
+| Pin | Signal | Pin | Signal
+
+| 1 | User port PA4 | 6 | Fire (–)
+| 2 | User port PA5 | 7 | +5V
+| 3 | User port PA6 | 8 | GND
+| 4 | User port PA7 | 9 | Paddle X (POTBX)
+| 5 | Paddle Y (POTBY) | |
+|===
+
+Joystick 1 (X7) has the same power and paddle pins (POTAX, POTAY); its direction and fire
+pins go through the single/dual switching logic.
+
+// TODO: complete the joystick pinout with the switching logic (Userport.kicad_sch).
+
+=== RS232 (Ulti-PET)
+
+DB9 (X3), signal names as in the schematic:
+
+[cols="1,2,1,2",options="header"]
+|===
+| Pin | Signal | Pin | Signal
+
+| 1 | RI | 6 | DSR
+| 2 | RX | 7 | RTS
+| 3 | TX | 8 | CTS
+| 4 | DTR | 9 | DCD
+| 5 | GND | |
+|===
+
+// TODO(verify): the standard DTE DB9 pinout has DCD on pin 1 and RI on pin 9. The schematic
+// labels them the other way round - check whether this is a schematic labelling issue or
+// an actual swap.
+
+The 9-pin headers J10, J11 and J12 carry the UART signals (GND, CTS, TX, RX, RTS, DSR,
+DTR, DCD, RI on pins 1–9), and the 7-pin header J13 has GND, RTS, RX, TX, CTS, DTR, DSR.
+
+=== UEXT (Ulti-PET)
+
+[cols="1,2,1,2",options="header"]
+|===
+| Pin | Signal | Pin | Signal
+
+| 1 | +3.3V | 6 | I2C SDA
+| 2 | GND | 7 | SPI MISO
+| 3 | TXD (UART 2) | 8 | SPI MOSI
+| 4 | RXD (UART 2) | 9 | SPI clock
+| 5 | I2C SCL | 10 | SPI select (device 0)
+|===
+
+=== SPI-10 ports (Ulti-PET)
+
+The SPI-10 connectors follow the 6502.org SPI-10 specification.
+
+[cols="1,3,3",options="header"]
+|===
+| Pin | SPI-10 3.3V (P4) | SPI-10 5V (P9)
+
+| 1 | +3.3V | +5V
+| 2 | GND | GND
+| 3 | AUX (–) | –
+| 4 | – | AUX (VIA clock output)
+| 5 | /RES | /RES
+| 6 | /IRQ | /IRQ
+| 7 | MISO | MISO
+| 8 | MOSI | MOSI (shared with fast IEC data)
+| 9 | Clock | Clock
+| 10 | /SEL (device 0) | /SEL
+|===
+
+// TODO(verify): several SPI-10 5V pins connect through buffers and have no net names; the
+// table gives the SPI-10 signal names from the connector symbol.
+
+=== SD card (Ulti-PET, Pmod format)
+
+[cols="1,2,1,2",options="header"]
+|===
+| Pin | Signal | Pin | Signal
+
+| 1 | /CS (SPI device 3) | 7 | D1 (not connected)
+| 2 | MOSI | 8 | D2 (not connected)
+| 3 | MISO | 9 | Card detect
+| 4 | Clock | 10 | –
+| 5 | GND | 11 | GND
+| 6 | +3.3V | 12 | +3.3V
+|===
+
+=== Digital video out (Ulti-PET, P11)
+
+[cols="1,2,1,2",options="header"]
+|===
+| Pin | Signal | Pin | Signal
+
+| 1 | +5V | 7 | Blue
+| 2 | GND | 8 | Blue intensity
+| 3 | Red | 9 | HSYNC
+| 4 | Red intensity | 10 | VSYNC
+| 5 | Green | 11 | GND
+| 6 | Green intensity | 12 | +3.3V
+|===
+
+// Note: in the schematic the connector symbol's pin 9 is named VSYNC and pin 10 HSYNC,
+// but the nets are HSYNC on pin 9 and VSYNC on pin 10. The table gives the nets.
+
+=== CS/A bus
+
+DIN 41612 connector, rows A and C (P1 on the Ulti-PET). Signals as on the CS/A bus
+specification.
+
+[cols="1,2,1,2",options="header"]
+|===
+| Pin | Signal | Pin | Signal
+
+| A1 | GND | C1 | GND
+| A2 | VBUF | C2 | +5V
+| A3 | 50 Hz (not connected) | C3 | +5V
+| A4 | /IOINH | C4 | A19
+| A5 | /EXTIO | C5 | A18
+| A6 | /MEMSEL | C6 | A17
+| A7 | /IOSEL | C7 | A16
+| A8 | /BE | C8 | A15
+| A9 | +3.3V | C9 | A14
+| A10 | NOEXEC (not connected) | C10 | A13
+| A11 | NOTMAPD (not connected) | C11 | A12
+| A12 | WPROT (not connected) | C12 | A11
+| A13 | I2C SDA (not connected) | C13 | A10
+| A14 | I2C SCL (not connected) | C14 | A9
+| A15 | D7 | C15 | A8
+| A16 | D6 | C16 | A7
+| A17 | D5 | C17 | A6
+| A18 | D4 | C18 | A5
+| A19 | D3 | C19 | A4
+| A20 | D2 | C20 | A3
+| A21 | D1 | C21 | A2
+| A22 | D0 | C22 | A1
+| A23 | /NMI | C23 | A0
+| A24 | /IRQ | C24 | SYNC
+| A25 | /SO (not connected) | C25 | R/-W
+| A26 | RDY | C26 | Phi2
+| A27 | /RES | C27 | Phi1
+| A28 | GND | C28 | Phi0 (connected to Phi2)
+| A29 | GND | C29 | 2Phi2
+| A30 | GND | C30 | 16 MHz
+| A31 | GND | C31 | 8Phi2
+| A32 | GND | C32 | GND
+|===
+
+// TODO: VGA (DB15) and audio connectors connect through resistors/filters and have no net
+// names at the connector; the VGA connector uses the standard pinout.

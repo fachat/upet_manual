@@ -1,4 +1,125 @@
 [appendix]
 == Memory Map
 
-// Source: roms/README.md (Runtime Memory Map), fpga/README.md
+// Sources: fpga/README.md (Memory Map), roms/README.md (Runtime Memory Map),
+// roms/boot_start.a65 (bank assignments)
+
+=== CPU address space
+
+The 65816 addresses 16 MB; this family uses the first 2 MB:
+
+[cols="2,5",options="header"]
+|===
+| Banks | Contents
+
+| $00–$07 ($000000–$07ffff) | Fast RAM, 512k. Bank 0 is the PET's 64k
+| $08–$0F ($080000–$0fffff) | Video RAM, 512k. Bank 8 is the video bank
+| $10–$1F ($100000–$1fffff) | CS/A bus memory (/MEMSEL)
+|===
+
+
+*Bank use by the firmware:*
+
+[cols="1,2,4",options="header"]
+|===
+| Bank | Address | Use
+
+| 0 | $000000–$00ffff | The running PET
+| 1 | $010000–$01ffff | 8296 extension memory, mapped into the upper half of bank 0 through $fff0
+| 14 | $070000–$077fff | SD card DOS and fast IEC code (mapped as the low 32k of bank 0 when running)
+| 15 | $078000–$07ffff | USB driver, Supermon816, I/O extension driver (mapped as the low 32k when running)
+| 8 | $080000–$08ffff | Video bank: character generators from $080000, screen memory from $088000
+|===
+
+"Bank 14" and "bank 15" here are 32k blocks as selected with the low 32k register $e802,
+not 64k CPU banks.
+
+=== Bank 0 with BASIC 1 and 2
+
+....
+        +----+ $00ffff
+        |    |         BASIC 1/2 KERNAL ROM image
+        +----+ $00f000
+        |    |         BASIC 1/2 editor, with I/O window at $e800-$e8ff
+        +----+ $00e000
+        |    |         BASIC 1/2 ROM image ($c000-$dfff)
+        +----+ $00c000
+        |    |         free
+        +----+ $009000
+        |    |         Video window (mapped from video RAM)
+        +----+ $008000
+        |    |         31k BASIC RAM
+        +----+ $000400
+        |    |         system variables
+        +----+ $000200
+        |    |         CPU stack
+        +----+ $000100
+        |    |         zero page
+        +----+ $000000
+....
+
+=== Bank 0 with BASIC 4
+
+....
+        +----+ $00ffff                                   +----+   +----+  $00ffff
+        |    |         BASIC 4 KERNAL ROM image          |    |   |    |
+        +----+ $00f000                                   |    |   |    |  Two sets of 16k pages
+        |    |         BASIC 4 editor (several variants) |    |   |    |  mapped from bank 1
+        |    |         with I/O window at $e800-$e8ff    |    |   |    |  (8296 mode, $fff0)
+        +----+ $00e000                                   |    |   |    |
+        |    |         BASIC 4 ROM image                 |====|   |====|  optional I/O peek-through
+        +----+ $00b000                                   +----+   +----+  $00c000
+        |    |         free                              |    |   |    |
+        |    |                                           |    |   |    |  Two sets of 16k pages
+        |    |                                           |    |   |    |  mapped from bank 1
+        |    |                                           |----|   |----|
+        +----+ $009000                                   |    |   |    |  optional screen peek-through
+        |    |         Video window (mapped from VRAM)   |    |   |    |
+        +----+ $008000                                   +----+   +----+  $008000
+        |    |         32k BASIC RAM                     |    |
+        +----+ $000400                                   |    |  Any of the 16 32k blocks
+        |    |         system variables                  |    |  of fast RAM, selected
+        +----+ $000200                                   |    |  with $e802
+        |    |         CPU stack                         |    |
+        +----+ $000100                                   |    |
+        |    |         zero page                         |    |
+        +----+ $000000                                   +----+  $000000
+....
+
+
+=== Video bank (bank 8)
+
+....
+        +----+ $08ffff
+        |    |         free
+        +----+ $089000
+        |    |         Screen memory (mapped to $8000 in bank 0)
+        +----+ $088000
+        |    |         free
+        +----+ $082000
+        |    |         Character generator: two sets, 8k, 16 bytes per character
+        +----+ $080000
+....
+
+=== Firmware extensions
+
+The USB driver, the SD card DOS and the I/O extensions each run with their 32k block mapped
+into the lower half of bank 0, so they have their own zero page and stack.
+
+[cols="1,2,4",options="header"]
+|===
+| Block | Address in block | Contents
+
+| 15 | $7000–$7fff | Serial (RS232) and I2C driver (I/O extensions)
+| 15 | $5000–$67ff | Supermon816 code and direct page
+| 15 | $1000–$2fff | USB driver (8k)
+| 15 | $0002–$0011 | USB driver zero page
+| 14 | $4000–$7fff | SD card DOS (16k)
+| 14 | $3000–$3fff | SD card buffers (4k)
+| 14 | $2000–$2fff | Fast serial IEC code and IEC dispatcher
+| 14 | $0030–$0037 | Fast IEC zero page
+| 14 | $0010–$001b | SD card DOS zero page
+|===
+
+// Note: roms/README.md gives the USB zero page as $0020-$002f in the diagram and as
+// $02-$10 / $0002-$0011 in the text; the text (from the reloc65 output) is used here.

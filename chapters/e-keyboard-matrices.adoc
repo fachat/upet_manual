@@ -2,3 +2,104 @@
 == Keyboard Matrices
 
 // Source: roms/Keys.md
+
+Rows are the ten lines selected through PIA 1 port A (DEC0–DEC9), columns the eight inputs
+on PIA 1 port B. The index of a key in the editor ROM's key table is
+`(ROW − 1) * 8 + COL`. Names starting with KP are keypad keys (KP0 is 0 on the keypad).
+
+[cols="1,3,1,3",options="header"]
+|===
+| Abbr. | Key | Abbr. | Key
+
+| RET | RETURN | CUD | Cursor up/down
+| SPC | Space | CRL | Cursor left/right
+| LSH | Left shift | HME | CLR/HOME
+| RSH | Right shift | RPT | REPEAT
+| RVS | RVS ON/OFF | TAB | TAB
+| STP | RUN/STOP | ESC | ESC
+| UAR | Up arrow | CTR | CTRL
+| LAR | Left arrow | PI | Pi
+| DEL | INST/DEL | |
+|===
+
+=== N-type ("graphics") keyboard
+
+[cols="1,1,1,1,1,1,1,1,1",options="header"]
+|===
+| Row | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+| 1 | KP= | KP. | | STP | < | SPC | [ | RVS
+| 2 | KP- | KP0 | RSH | > | | ] | @ | LSH
+| 3 | KP+ | KP2 | | ? | , | N | V | X
+| 4 | KP3 | KP1 | RET | ; | M | B | C | Z
+| 5 | KP* | KP5 | | : | K | H | F | S
+| 6 | KP6 | KP4 | | L | J | G | D | A
+| 7 | KP/ | KP8 | | P | I | Y | R | W
+| 8 | KP7 | KP9 | UAR | O | U | T | E | Q
+| 9 | DEL | CUD | | ) | \ | ' | $ | "
+| 10 | CRL | HME | LAR | ( | & | % | # | !
+|===
+
+=== B-type ("business") keyboard
+
+[cols="1,1,1,1,1,1,1,1,1",options="header"]
+|===
+| Row | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+| 1 | | | : | STP | 9 | 6 | 3 | LAR
+| 2 | KP1 | / | | HME | M | SPC | X | RVS
+| 3 | KP2 | RPT | | KP0 | , | N | V | Z
+| 4 | KP3 | RSH | | KP. | . | B | C | LSH
+| 5 | KP4 | [ | O | CUD | U | T | E | Q
+| 6 | DEL | P | I | \ | Y | R | W | TAB
+| 7 | KP6 | @ | L | RET | J | G | D | A
+| 8 | KP5 | ; | K | ] | H | F | S | ESC
+| 9 | KP9 | | UAR | KP7 | 0 | 7 | 4 | 1
+| 10 | | | CRL | KP8 | - | 8 | 5 | 2
+|===
+
+=== C64 keyboard (on the PET keyboard scanner)
+
+Rows 1 and 2 are not used by a C64 keyboard.
+
+[cols="1,1,1,1,1,1,1,1,1",options="header"]
+|===
+| Row | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+| 3 | F7 | HME | - | 0 | 8 | 6 | 4 | 2
+| 4 | F5 | UAR | @ | O | U | T | E | Q
+| 5 | F3 | = | : | K | H | F | S | TAB
+| 6 | F1 | RSH | . | M | B | C | Z | SPC
+| 7 | CUD | / | , | N | V | X | LSH | STP
+| 8 | CRL | ; | L | J | G | D | A | CTR
+| 9 | RET | * | P | I | Y | R | W | PI
+| 10 | DEL | \ | + | 9 | 7 | 5 | 3 | 1
+|===
+
+=== Keyboard type detection
+
+The boot menu recognises the keyboard type from the key you press, so each boot menu key
+must sit at a position that is unique across the three matrices. These positions are used
+(N = N-type, B = B-type, C = C64 keyboard; * = not supported because of a conflict):
+
+[cols="1,1,1,1,1,1,1,1,1",options="header"]
+|===
+| Row | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+| 1 | | | | | | | |
+| 2 | B1* | | N RSH | | | | B X | N LSH
+| 3 | B2* | N2 | | | C8 | C6 | C4 | N X*
+| 4 | | N1+ | | C O+ | | | | B LSH
+| 5 | B4 | | | | C H | N H | C S | N S
+| 6 | N6 | N4* | | | | | |
+| 7 | B6 | N8 | | | | C X | C LSH |
+| 8 | | N9 | | N O | B H | | B S |
+| 9 | B9 | | | | | | |
+| 10 | | | B8+ | | | | | C1
+|===
+
+Conflicts:
+
+* N1 conflicts with the B-type right shift.
+* N4 conflicts with the C64 right shift.
+* C O conflicts with the B-type O, which is why the settings key is now S instead of O.
+* B8 conflicts with C9, which is why X is now used for the planned extended version.
+* N X conflicts with C2 (which is not used).
+
+// Note: the "+" markers in Keys.md are not explained there.

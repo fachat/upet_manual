@@ -1,4 +1,37 @@
 [appendix]
 == SPI Flash Layout
 
-// Source: roms/README.md (SPI Flash Memory Map)
+// Source: roms/flash.i65 (authoritative), roms/README.md (SPI Flash Memory Map)
+
+There are two SPI flash chips. The *FPGA configuration flash* (SPI device 6) holds the
+FPGA bitstream. The *boot flash* (SPI device 1) holds the CPU boot code and all ROM images
+in the `spiimg` file, which is written from address 0.
+
+[cols="2,1,4",options="header"]
+|===
+| Address | Size | Contents
+
+| $000000 | 256 | Initial program loader, loaded by the FPGA into the top page of bank 0
+| $000100 | 7.75k | Boot code: menu, settings, hardware detection
+| $002000 | 8k | PET character ROM, 16 bytes per character
+| $004000 | 16k | BASIC 1 ROM image ($c000–$ffff)
+| $008000 | 16k | BASIC 2 ROM image ($c000–$ffff)
+| $00c000 | 12k | BASIC 4 ROM image ($b000–$dfff)
+| $00f000 | 4k | BASIC 4 KERNAL ($f000–$ffff)
+| $010000 | 32k | Eight BASIC 4 editor ROMs ($e000–$efff): extended or original, 40 or 80 columns, N-type or C64 keyboard
+| $018000 | 8k | BASIC 1 character ROM, 16 bytes per character
+| $01a000 | 8k | USB driver
+| $01c000 | 16k | SD card DOS
+| $020000 | 16k | Four editor ROMs for the B-type (business) keyboard: extended or original, 40 or 80 columns
+| $024000 | 4k | Fast serial IEC code and dispatcher
+| $025000 | 8k | PET burn-in test (hardware diagnostics)
+| $027000 | 4k | I/O extensions (RS232, I2C)
+| $028000 | 6k | Supermon816
+| $029800 | 4k | BASIC 4 boot overlay
+| $02a800 | | End of the image (`spiimg` is 174,080 bytes)
+|===
+
+The editor ROM at $016000 is also used by the hardware diagnostics.
+
+// Note: the diagram in roms/README.md differs slightly (e.g. "4x EDITOR" ending at $1ffff,
+// no entries for burn-in, IOEXT, monitor and overlay). The table follows flash.i65.

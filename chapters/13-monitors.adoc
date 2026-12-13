@@ -1,6 +1,25 @@
 == Machine Language Monitors
 
-// Sources: roms/upet_supermon816/README.adoc, roms/README.md
+// Source: roms/upet_supermon816/README.adoc, roms/README.md
 
 === Supermon816
-=== The extended @ASS monitor (SYS 49060)
+
+The machine language monitor is Supermon816 by William J. Brier, adapted for this family.
+It understands the 65816, including native mode and 24-bit addresses, so you can examine
+and change all memory banks. The earlier extended @ASS monitor is no longer used.
+
+Supermon816 is loaded at boot into its own 32k RAM block (block 15, at $5000–$67ff, with
+its own direct page), which is mapped into bank 0 while it runs. In the BASIC 4 models it is
+patched into the ROMs in place of the built-in BASIC 4 machine language monitor, so the
+usual ways of entering the monitor start Supermon816 instead.
+
+Whether Supermon816 is installed is set per boot menu entry with the MONITOR setting (see
+<<_the_settings>>). It is available for the BASIC 4 models only.
+
+// TODO: how to enter it (SYS address, BRK, SRQ key overlay screen, serial line - the
+// upet_supermon816 README lists these as target modes), and a command summary.
+// Note: the S-record loader of the original Supermon816 is left out.
+
+=== Commands
+
+// TODO: command reference.

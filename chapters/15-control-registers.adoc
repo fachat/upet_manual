@@ -1,13 +1,203 @@
 == Control Registers
 
-// Source: fpga/README.md (System Control Ports)
+// Source: fpga/README.md (System Control Ports, 8296 control port)
 
-=== $e800 Register bank select
-=== $e801 Memory map control
-=== $e802 Low32k bank control
-=== $e803 Speed control
-=== $e804 Bus window
-=== $e805 Video window
-=== $e806 Page 9 map
-=== $e807 Video control
-=== 8296 control port ($fff0)
+The FPGA's system control registers sit at the start of the PET I/O area. Unused bits
+must be written as 0.
+
+[cols="1,1,3",options="header"]
+|===
+| Address | Decimal | Register
+
+| $e800 | 59392 | <<reg-e800,Register bank select>>
+| $e801 | 59393 | <<reg-e801,Memory map control>>
+| $e802 | 59394 | <<reg-e802,Low 32k bank>>
+| $e803 | 59395 | <<reg-e803,Speed control>>
+| $e804 | 59396 | <<reg-e804,Bus window>>
+| $e805 | 59397 | <<reg-e805,Video window>>
+| $e806 | 59398 | <<reg-e806,Page 9 map>>
+| $e807 | 59399 | <<reg-e807,Video control>>
+| $fff0 | 65520 | <<reg-fff0,8296 control port>> (only when enabled in $e801)
+|===
+
+[[reg-e800]]
+=== $e800 (59392) Register bank select
+
+Selects the register bank used at $e800–$e80f. This follows the
+https://github.com/DLehenbauer/cbm-pet-extensions[CBM PET Extensions] proposal by Daniel
+Lehenbauer. Currently only one bank is supported:
+
+* `$ff`: the Micro-/Ulti-PET registers described in this chapter.
+
+// Note: fpga/VIDEO.md still describes $e800 as a "video control" register of the Micro-PET
+// (40/80 columns, screen mirror, video enable). Those functions are now in $e807.
+
+[[reg-e801]]
+=== $e801 (59393) Memory map control
+
+[cols="1,6",options="header"]
+|===
+| Bit | Meaning
+
+| 0 | 0 = allow cross-bank access in emulation mode; 1 = lock the CPU into bank 0 in emulation mode
+| 1 | unused on current boards, must be 0 (older, no longer supported boards swapped fast RAM and video RAM during boot)
+| 2 | unused, must be 0
+| 3 | 0 = 8296 mode disabled and locked ($fff0 disabled); 1 = 8296 control port at $fff0 enabled
+| 4 | 1 = write-protect $9000–$9fff in bank 0
+| 5 | 1 = write-protect $a000–$afff in bank 0
+| 6 | 1 = write-protect $b000–$bfff in bank 0
+| 7 | 1 = write-protect $c000–$ffff in bank 0, except the I/O window at $e800–$e8ff
+|===
+
+The boot code sets bits 6 and 7 after copying the BASIC 4 ROMs, and bit 7 for BASIC 1 and 2.
+
+[[reg-e802]]
+=== $e802 (59394) Low 32k bank
+
+[cols="1,6",options="header"]
+|===
+| Bit | Meaning
+
+| 0–3 | Which of the 16 32k blocks of the 512k fast RAM appears as the lowest 32k of bank 0 ($0000–$7fff)
+| 4–7 | unused, must be 0
+|===
+
+This moves zero page, stack and BASIC memory as a whole, so you can switch between several
+independent "machines" or tasks. The firmware uses it to run the USB, SD card and I/O
+drivers in their own 32k with their own zero page.
+
+
+[[reg-e803]]
+=== $e803 (59395) Speed control
+
+[cols="1,6",options="header"]
+|===
+| Bit | Meaning
+
+| 0–1
+a| CPU speed:
+
+* `00` = 1 MHz
+* `01` = 2 MHz
+* `10` = 4 MHz
+* `11` = 13.5 MHz full speed, with wait states for video RAM accesses (see <<clocks>>)
+| 2–6 | unused, must be 0
+| 7 | When set, hide bogus CPU cycles (VPA = VDA = 0) inside Phi1 when not running at full speed
+|===
+
+
+[[reg-e804]]
+=== $e804 (59396) Bus window
+
+The CPU uses banks $00–$0F for its own 1 MB of RAM. The 1 MB address space of the CS/A
+bus appears as banks $10–$1F. Some bus cards expect to be visible in bank 0, so two
+windows of the bus can be mapped into CPU bank 0:
+
+[cols="1,6",options="header"]
+|===
+| Bit | Meaning
+
+| 0 | Map $9000–$9fff of the CS/A bus into $9000–$9fff of CPU bank 0
+| 1 | Map $c000–$cfff of the CS/A bus into $c000–$cfff of CPU bank 0
+| 2 | If bit 0 is set: map $9xxx to the CS/A I/O space (/IOSEL) instead of memory (/MEMSEL)
+| 3 | not implemented (would do the same for $cxxx)
+| 4–7 | unused, must be 0
+|===
+
+When a window is mapped to I/O instead of memory, its $x800–$x8ff part is reserved for
+the on-board I/O (PIAs, VIAs, UARTs, I2C, SIDs). See <<_expansion_buses>> for an example.
+
+[[reg-e805]]
+=== $e805 (59397) Video window
+
+Selects which part of the video bank (bank 8, $08xxxx) appears in the PET screen window
+at $8000 in bank 0. Its meaning depends on bit 3 of the video control register $e807.
+
+*Character and colour mode* ($e807 bit 3 = 0):
+
+[cols="1,6",options="header"]
+|===
+| Bit | Meaning
+
+| 0–2 | Start of the 2k character window $8000–$87ff in the video bank: $088000, $088800, $089000, $089800, $08a000, $08a800, $08b000 or $08b800 (values 0–7)
+| 3–7 | unused, must be 0
+|===
+
+The 2k colour window $8800–$8fff moves along with it, to $08c000, $08c800, ... $08f800
+respectively.
+
+*Character only, 8296 mode* ($e807 bit 3 = 1): the colour window is switched off and the
+full 4k at $8000–$8fff shows character memory. Only bits 1 and 2 are used.
+
+This lets you keep several screens in video RAM and switch between them instantly.
+
+[[reg-e806]]
+=== $e806 (59398) Page 9 map
+
+[cols="1,6",options="header"]
+|===
+| Bit | Meaning
+
+| 0–6 | Address bits A12–A18 of the 4k block that appears at $9000–$9fff
+| 7 | 1 = map a 4k block of the media (video) RAM into $9000–$9fff
+|===
+
+// TODO: fpga/README.md says "(TODO: define which has precedence)" - presumably relative to
+// the bus window in $e804 bit 0.
+
+[[reg-e807]]
+=== $e807 (59399) Video control
+
+[cols="1,6",options="header"]
+|===
+| Bit | Meaning
+
+| 0 | 1 = HDMI output on the shared VGA/HDMI lines; 0 = VGA (default)
+| 1 | 1 = force 80-column mode; 0 = take 40/80 columns from the Viccy registers
+| 2 | 0 = screen character memory mirrored into bank 0 at $8000; 1 = character memory only in the video bank
+| 3 | 0 = map character and colour RAM at $8000–$8fff; 1 = map character memory only (8296 mode)
+| 4 | unused, must be 0
+| 5–6
+a| Size of the video window at $8000:
+
+* `00` = 1k: 40 columns without colour; the remaining 3k are write-protected
+* `01` = 2k: 80 columns without colour; the remaining 2k are write-protected
+* `10` = 4k: 40 or 80 columns with colour
+* `11` = 8k: as 4k, plus write-through to video RAM at $9000–$9fff for 8296 compatibility
+| 7 | 1 = video output disabled
+|===
+
+*Screen mirror (bit 2).* The video controller reads its data from the video bank, which is
+"slow" memory because its bandwidth is shared with the video output. So that PET programs
+can still write to the screen at $8000, bit 2 = 0 maps the window at $8000 in bank 0 to the
+video bank. $e805 selects which part of the video bank you see there.
+
+*Colour RAM (bit 3).* Normally the 4k window is split into 2k of character memory and 2k of
+colour memory. The 8296 has a full 4k of character memory at $8000 instead, so bit 3 = 1
+turns the colour window off. The 8296 also has another 4k of write-only video memory at
+$9000: reads there come from an option ROM, if any, while writes go to video memory. Window
+size `11` emulates this.
+
+The boot code initialises this register to `%01000000`: VGA, 40 columns, screen mirrored
+into bank 0, character and colour RAM, 4k window, video on.
+
+[[reg-fff0]]
+=== $fff0 (65520) 8296 control port
+
+This write-only register maps RAM into the upper 32k of bank 0, as on the CBM 8296. It is
+only active when bit 3 of $e801 is set; the firmware does this when you boot the 8296
+entry. The extra RAM comes from bank 1 of the fast RAM.
+
+[cols="1,6",options="header"]
+|===
+| Bit | Meaning
+
+| 0 | 1 = write-protect $8000–$bfff
+| 1 | 1 = write-protect $c000–$ffff
+| 2 | Block mapped to $8000–$bfff: 0 = $010000, 1 = $018000
+| 3 | Block mapped to $c000–$ffff: 0 = $014000, 1 = $01c000
+| 4 | unused, must be 0
+| 5 | 1 = screen peek-through: $8xxx shows the screen instead of the mapped RAM
+| 6 | 1 = I/O peek-through: $e8xx shows the I/O instead of the mapped RAM
+| 7 | 1 = RAM mapping enabled
+|===

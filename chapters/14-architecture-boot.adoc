@@ -1,8 +1,131 @@
 == Architecture and Boot Process
 
-// Sources: ultipet/README.md (Overview), fpga/README.md, fpga/Theory.md, roms/README.md
+// Sources: ultipet/README.md, ultracpu/README.md, micropet/README.md (Overview sections),
+// fpga/README.md, fpga/Theory.md, roms/README.md, roms/boot.a65, roms/boot_start.a65
 
 === Overview
-=== The FPGA's jobs
+
+All members of the family share the same core, first built as the Ultra-CPU board:
+
+* a W65816 CPU,
+* 512k of *fast RAM* (banks 0–7) connected directly to the CPU,
+* 512k of *video RAM* (banks 8–15), shared between the CPU and the video output,
+* a Xilinx Spartan 6 FPGA that sits between the CPU and the video RAM,
+* two SPI flash chips: one holds the FPGA configuration, the other the CPU boot code and
+  all ROM images,
+* SPI devices for USB (MAX3421E), SD card, network, and a battery-buffered RTC with EEPROM.
+
+The boards differ in the I/O around this core:
+
+[cols="2,5",options="header"]
+|===
+| Board | I/O
+
+| Ultra-CPU
+| No PET I/O on the board. All further I/O comes from cards on the CS/A bus, for example
+  the PETIO card (two PIAs and a VIA), the DUALSID card and the IEC/UART card.
+
+| Micro-PET
+| The standard PET I/O on the board: two PIAs and a VIA for keyboard, IEEE488, user port
+  and tape (5V only). The FPGA generates the chip selects for them directly.
+
+| Ulti-PET
+| Everything of the Micro-PET plus the functions of the DUALSID and IEC/UART cards:
+  second VIA for fast serial IEC and 5V SPI, dual UART, two SIDs with mixer and amplifier,
+  I2C, UEXT and SPI-10 ports, joystick ports, tape with 9V, and CS/A expansion slots.
+|===
+
+To the CPU, the machine looks like an ordinary 65816 computer, with two differences:
+
+* The *bank register*, which latches address lines A16–A23 from the CPU data bus, is inside
+  the FPGA.
+* There is *no ROM*. The FPGA copies the start of the boot code from the SPI flash into
+  RAM, and the CPU starts from there. Parallel ROMs are getting hard to find, are usually
+  too slow for this CPU speed, and would take up address space; the SPI boot avoids all
+  three problems.
+
+=== What the FPGA does
+
+. Clock generation and management
+. Memory mapping, including the PET-specific maps and write protection
+. Video generation (the *Viccy-II* video controller, see <<_the_video_controller>>)
+. The SPI interface, and loading the first boot block from the SPI flash
+. DMA for the DAC audio output
+. Chip selects for the on-board PET I/O chips (Micro-PET), or for the CS/A bus
+  (Ultra-CPU, Ulti-PET)
+
+=== Video RAM sharing
+
+The video output reads its data from the video RAM by time-sharing. For every byte of
+pixel output (eight pixels) there are four memory accesses to video RAM. Two of them are
+reserved for the video output: one fetches the character code, the other the pixel data
+of that character from the character generator memory, which is also kept in video RAM.
+
+When the CPU wants to access video RAM while the video output or the DAC DMA needs it, the
+FPGA halts the CPU by stretching Phi2 until the RAM is free. Accesses to fast RAM do not
+have this delay, which is why the PET ROM images and program memory live there.
+
+[[boot-process]]
 === The boot process: from SPI flash to the PET RESET vector
+
+. *Initial program load.* After a hardware reset, the FPGA reads the first 256 bytes of
+  the boot flash directly into the top page of bank 0 in fast RAM, where the 65816 finds
+  its reset vector.
+. *Boot code.* This first block loads the rest of the boot code from the flash to $9000
+  and runs it. The boot code initialises the control registers (40 columns, 4k video window, 1 MHz), and detects which I/O chips are present
+  (UARTs, VIAs, PIAs, SIDs, Viccy version, DAC).
+. *Loading.* It copies the character generator into video RAM at $080000 and loads the
+  firmware extensions into fast RAM: the SD card DOS and the fast IEC code into bank 14,
+  the USB driver, the I/O extensions (RS232/I2C) and the Supermon816 monitor into block 15.
+  See <<_memory_map>> for where they go.
+. *Settings and menu.* It reads the settings from the RTC's EEPROM and shows the boot menu
+  (see <<_the_boot_menu_and_settings>>).
+. *Starting the PET.* When you pick a model, it copies the BASIC, KERNAL and editor ROM
+  images into bank 0 ($b000–$ffff, or $c000–$ffff for BASIC 1 and 2), skipping the I/O
+  window at $e800–$e8ff. For BASIC 4 it patches the extensions in, including Supermon816
+  in place of the built-in BASIC 4 machine language monitor. It then
+  write-protects the ROM area, sets the CPU speed from the settings, puts the 65816 into
+  emulation mode and jumps through the RESET vector at $fffc, as a real PET would.
+
+// Note: the header comment in roms/boot.a65 says the boot block copies "the last 2k to
+// $8800"; RUNADDR in the same file is $9000. The text above follows RUNADDR.
+
+[[clocks]]
 === Clocks and CPU speed
+
+The whole system runs synchronously from one oscillator, the *main clock*. The main clock
+runs at twice the pixel frequency of the video output, and the CPU runs at a quarter of it:
+
+[cols="2,2,3",options="header"]
+|===
+| Signal | Frequency (54 MHz oscillator) | Use
+
+| qclk | 54 MHz | Oscillator input
+| dotclk | 27 MHz | Pixel clock, and many other purposes
+| memclk | 13.5 MHz | Main memory access clock
+| phi2 | up to 13.5 MHz | CPU clock; memclk, stretched for slower modes or access conflicts
+| cphi2 | 1 MHz | CS/A bus clock, divided exactly from the main clock
+| c2phi2 | 2 MHz | Bus dRAM clock, usable directly as /RAS
+| c8phi2 | 8 MHz | Bus pixel clock for the CS/A CRTC card
+|===
+
+All current boards use a 54 MHz oscillator, so the CPU runs at up to 13.5 MHz.
+
+// Note: the Ulti-PET schematic still names the oscillator output net "50M".
+
+*Slower CPU modes.* Memory is always accessed at full speed. In the 1, 2 and 4 MHz modes
+the FPGA holds the CPU with Phi2 high between accesses, and releases one CPU cycle per
+1, 2 or 4 MHz tick. The cycle runs at the next convenient memory slot, so video or DMA
+accesses can delay it slightly, but the average speed stays correct. Set the speed with
+the speed control register $e803 (see <<_control_registers>>) or in the boot settings.
+
+*The 1 MHz bus.* Accesses to the CS/A bus, and to the I/O chips on it, always run at
+1 MHz. At full speed the CPU can hide a fast bus access inside the low phase of the bus
+clock, as long as the access starts early enough for the address setup time; otherwise it
+waits for the next bus cycle. After a write to the bus, the bus clock high phase is
+shortened slightly to give slow bus devices enough data hold time.
+
+The 2 MHz and 8 MHz bus clocks cannot be divided evenly from 27 ticks per half bus cycle,
+so the FPGA shapes them: 2Phi2 is 13 ticks high and 14 low, and 8Phi2 alternates 3 low /
+4 high, with every fourth high phase only 3 ticks. With an old CRTC-based CS/A video card
+this makes the pixel width slightly uneven; the visible effect has not been tested.

@@ -1,4 +1,44 @@
 [appendix]
 == I/O Register Summary
 
-// One table of all $e8xx addresses: PIAs, VIAs, UARTs, SIDs, SPI, DAC, control registers.
+All addresses are in bank 0. Details are in <<_control_registers>>, <<_the_video_controller>>
+and <<_peripheral_chips_and_interfaces>>.
+
+[cols="2,1,3,4",options="header"]
+|===
+| Address | Decimal | Name | Function
+
+| $e800 | 59392 | Register bank select | `$ff` = Micro-/Ulti-PET registers
+| $e801 | 59393 | Memory map control | Bank lock, boot map, 8296 enable, write protection
+| $e802 | 59394 | Low 32k bank | Which 32k of fast RAM is at $0000–$7fff
+| $e803 | 59395 | Speed control | 1 / 2 / 4 MHz / full speed
+| $e804 | 59396 | Bus window | Map CS/A bus $9xxx / $cxxx into bank 0
+| $e805 | 59397 | Video window | Which part of the video bank is at $8000
+| $e806 | 59398 | Page 9 map | Map video RAM into $9xxx
+| $e807 | 59399 | Video control | HDMI, 80 columns, screen mirror, colour RAM, window size, video off
+| $e808 | 59400 | SPI control | Device select, clock, CPHA/CPOL, status
+| $e809 | 59401 | SPI data | Read and start next / write and send
+| $e80a | 59402 | SPI peek | Read without starting a transfer
+| $e80c–$e80f | 59404–59407 | I2C | I2C controller (Ulti-PET)
+| $e810–$e813 | 59408–59411 | PIA 1 | Keyboard, tape, IEEE488 control
+| $e818–$e81f | 59416–59423 | UART 1 | RS232 (16550 compatible)
+| $e820–$e823 | 59424–59427 | PIA 2 | IEEE488 data
+| $e828–$e82f | 59432–59439 | UART 2 | TTL serial / UEXT
+| $e830–$e832 | 59440–59442 | DAC DMA address | 19-bit start address
+| $e833–$e835 | 59443–59445 | DAC DMA length | 19-bit block length
+| $e836–$e837 | 59446–59447 | DAC DMA rate | In 1/64 of the main clock
+| $e83c | 59452 | DAC channel 0 | Direct sample output
+| $e83d | 59453 | DAC channel 1 | Direct sample output
+| $e83e | 59454 | DAC status | Active, interrupt, buffer level
+| $e83f | 59455 | DAC control | IRQ, channel, stereo, loop, start
+| $e840–$e84f | 59456–59471 | VIA 1 | User port, tape, IEEE488, character set; PCR at $e84c selects the joystick mode
+| $e850–$e85f | 59472–59487 | VIA 2 | Fast serial IEC, 5V SPI (Ulti-PET)
+| $e860–$e87f | 59488–59519 | SID 1 | Ulti-PET
+| $e880 | 59520 | Viccy index / status | Write register number; read status
+| $e881 | 59521 | Viccy data | Selected register
+| $e882 | 59522 | Viccy index (r/w) |
+| $e883 | 59523 | Viccy data, auto-increment |
+| $e884–$e8df | 59524–59615 | Viccy registers | When memory-mapped (r32 bit 6): register n at $e880 + n
+| $e8e0–$e8ff | 59616–59647 | SID 2 | Ulti-PET
+| $fff0 | 65520 | 8296 control | Write only, when enabled in $e801
+|===

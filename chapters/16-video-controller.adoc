@@ -1,9 +1,372 @@
 == The Video Controller
 
-// Sources: fpga/VIDEO.md, emu/doc/VIDEO.md
+// Sources: fpga/VIDEO.md (Viccy-II), fpga/README.md (CRTC emulation, video map),
+// roms/viccy.i65 (register and bit names), Cheatsheet.adoc
 
-=== CRTC emulation
+The video controller inside the FPGA is called *Viccy-II*. It emulates the registers of the
+PET's CRTC that matter to software, and adds features modelled on the C128's VDC
+(attributes, bitmap modes) and the C64's VIC-II (sprites, raster interrupts, smooth
+scrolling, multicolour).
+
+=== Output timing
+
+Viccy-II always produces a fixed, standard video timing, and everything the registers
+define is drawn onto that canvas:
+
+* 720x576 progressive at 50 Hz (default), or
+* 720x480 progressive at 60 Hz (r8 bit 6),
+* with "TV timing" (r8 bit 5), interlaced 720x576i50 or 720x480i60 at half the pixel
+  clock, and with r8 bit 4 additionally the sync timing for a real 12" PET monitor.
+
+80 characters of 8 pixels need 640 pixels, and 25 rows of 8 lines (doubled) need 400
+lines, so there is a border around the text area. Its colour is set in r34, and sprites
+can be shown on top of it. With the geometry registers you can use up to the full
+canvas, for example 96x72 characters.
+
+The output is VGA with 2 bits per colour (64 colours); 16 of them are shown at the same
+time through the palette.
+
+=== Accessing the registers
+
+[cols="1,1,4",options="header"]
+|===
+| Address | Decimal | Function
+
+| $e880 | 59520 | Write: index register (register number). Read: status register
+| $e881 | 59521 | Read/write the register selected by the index
+| $e882 | 59522 | Read/write the index register (new)
+| $e883 | 59523 | As $e881, but every access increments the index (new)
+|===
+
+As on the CRTC, write the register number to $e880 and then the value to $e881:
+
+[source,basic]
+----
+POKE 59520,1: POKE 59521,40  : REM R1 = 40 CHARACTERS PER LINE
+----
+
+Use $e883 to write several consecutive registers without reloading the index.
+
+*Memory-mapped registers.* If bit 6 of r32 is set, the registers also appear directly in
+memory at $e880 + register number, from $e884 to $e8df. Registers 0–3 cannot be mapped
+this way because their addresses hold the access registers above; of those, only r1 is
+implemented, so it is mirrored as r5 at $e885.
+
 === Register reference
-=== Video memory layout
-=== Character generator memory
-=== Timing and compatibility
+
+The "Like" column says which original chip the register roughly follows.
+
+[cols="1,2,1,6",options="header"]
+|===
+| Reg | Name | Like | Function
+
+| r1 | HDISP | CRTC | Characters displayed per row. In PET compatibility mode (r32 bit 7) always counted for 40 columns, even in 80-column mode
+| r5 | HDISP_MM | | Same as r1, for memory-mapped access
+| r6 | VDISP | CRTC | Character rows displayed
+| r8 | MODE | |
+Bits 1–0: `0x` normal, `10` interlace (every line shown twice, i.e. r9 is effectively doubled), `11` double vertical resolution. +
+Bit 4: with TV timing, use PET monitor sync. +
+Bit 5: TV timing (interlaced, half pixel clock). +
+Bit 6: 720x480p60 instead of 720x576p50. +
+Bit 7: 80 columns (doubles the pixel clock). +
+In PET compatibility mode, bits 4–7 are not changed by writes.
+| r9 | CHEIGHT | CRTC | Bits 3–0: scan lines per character − 1. In compatibility mode also sets the vertical position (r39)
+| r10 | CRSR_STRT | CRTC | Bits 4–0: first scan line of the reverse cursor (0 = top). Bits 6–5: `00` solid, `01` off, `10` blink at 1/16 of the frame rate, `11` at 1/32
+| r11 | CRSR_END | CRTC | Last cursor scan line + 1
+| r12 | MEM_STRT_H | CRTC | Start of screen (or bitmap) memory, high byte. In compatibility mode A15 is inverted. With r40 bit 0 set, accesses the alternate address
+| r13 | MEM_STRT_L | CRTC | Start of screen memory, low byte (alternate with r40 bit 0)
+| r14 | CRSR_POS_H | CRTC | Cursor position, high byte. In compatibility mode A15 is inverted
+| r15 | CRSR_POS_L | CRTC | Cursor position, low byte
+| r20 | ATT_STRT_H | VDC | Start of attribute memory, high byte (alternate with r40 bit 0)
+| r21 | ATT_STRT_L | VDC | Start of attribute memory, low byte (alternate with r40 bit 0)
+| r22 | CHR_HDISP | | Bits 3–0: pixels displayed per character (unlike the VDC; the character width is fixed at 8)
+| r23 | CHR_VDISP | VDC | Displayed scan lines per character − 1
+| r24 | VSCRL | VDC/VIC-II | Bits 3–0: scroll the screen up by this many scan lines. Bit 4 (RSEL): extend the top and bottom border 4 lines into the display (8 if r9 > 7). Bit 5: character blink rate, 0 = 1/16, 1 = 1/32 of the frame rate. Bit 6: reverse screen (swap foreground and background)
+| r25 | HSCRL | VDC/VIC-II | Bits 3–0: shift the output right by this many pixels. Bit 4 (CSEL): extend left and right border by 8 pixels
+| r26 | FGBG_COLS | VDC | Bits 3–0: background colour. Bits 7–4: foreground colour (not used in the full-colour modes)
+| r27 | ROW_INC | VDC | Added to the memory address after each character row
+| r28 | CSET_STRT_H | VDC | Bits 7–5: character generator address A13–A15 (8k steps in the video bank)
+| r29 | ULINE | VDC | Underline scan line
+| r30 | RLINE_L | | Read: raster line, bits 0–7. Write: raster match value, bits 0–7
+| r31 | RLINE_H | | Read: raster line, bits 8–9. Write: raster match value, bits 8–9
+| r32 | CTRL | |
+Bit 0: attribute memory enable (VDC). +
+Bit 1: bitmap (hires) mode. +
+Bit 2: extended mode (full colour and multicolour). +
+Bit 4: display enable. +
+Bit 5: palette select (legacy half-select). +
+Bit 6: map the registers into memory. +
+Bit 7: PET / Micro-PET compatibility (affects r1, r8, r9, r12, r14, r39)
+| r33 | EXT_BGCOLS | | Bits 3–0: background colour 1. Bits 7–4: background colour 2 (multicolour modes)
+| r34 | BRDR_COL | | Bits 3–0: border colour
+| r35 | IRQ_CTRL | VIC-II | Interrupt enable. Bit 0: raster match. Bit 1: sprite–bitmap collision. Bit 2: sprite–sprite collision. Bit 3: sprite–border collision
+| r36 | IRQ_STAT | VIC-II | Interrupt status, same bits as r35; bit 7 = an interrupt occurred. Clear a bit by writing 1 to it
+| r37 | SYNC | | Bit 5: vertical sync. Bit 6: horizontal sync
+| r38 | HPOS | | Horizontal position of the display window, in characters (replaces CRTC r2). Bits 0–6, default 8
+| r39 | VPOS | | Vertical position of the display window, in raster lines (replaces CRTC r7). Default 80, which centres 25 rows of 8 lines. Set automatically when r9 is written in compatibility mode
+| r40 | ALT1 | | Alternate register control I, see <<raster-split>>
+| r41 | ALT2 | | Alternate register control II, see <<raster-split>>
+| r42 | SPRT_BASE | | Page in the video bank whose top bytes hold the sprite pointers (8 bytes, or 16 in 16-sprite builds). Bits 7–6 are also sprite data address bits 15–14. Reset value $97, i.e. pointers at $87f8–$87ff
+| r43 | SPRT_BRDR | | Sprite–border collision flags
+| r44 | SPRT_SPRT | VIC-II | Sprite–sprite collision flags
+| r45 | SPRT_RSTR | VIC-II | Sprite–data collision flags
+| r46 | SPRT_MCOL1 | VIC-II | Sprite multicolour 0
+| r47 | SPRT_MCOL2 | VIC-II | Sprite multicolour 1
+| r63 | REGWIN_SEL | | Selects what r64–r95 show, see <<regwin>>. Reset value 0
+|===
+
+// TODO(verify): VIDEO.md says r9 in compatibility mode sets the vertical position "(r45)";
+// r45 is the sprite-data collision register, so r39 (VPOS) is assumed here.
+
+[[regwin]]
+==== The register window r64–r95
+
+[cols="1,5",options="header"]
+|===
+| r63 | r64–r95 contain
+
+| 0 | r64–r79: normal palette entries 0–15; r80–r95: alternate palette entries 0–15
+| 4 | Sprite registers for sprites 0–7 (four registers per sprite, see <<sprites>>)
+| 5 | Sprite registers for sprites 8–15 (only in 16-sprite builds)
+| 6 | r64–r71: colours of sprites 0–7; r72–r79: colours of sprites 8–15 (16-sprite builds)
+|===
+
+Writes of any other value to r63 are ignored. Whether the FPGA is built with 8 or 16
+sprites is a build option.
+
+=== Video modes
+
+Bits 0 (attribute), 1 (bitmap) and 2 (extended) of r32 select the mode:
+
+[cols="1,1,1,4",options="header"]
+|===
+| Bitmap | Ext. | Attr. | Mode
+
+| 0 | 0 | 0 | Single-colour text
+| 0 | 0 | 1 | Attribute colour text (VDC)
+| 0 | 1 | 0 | Full-colour text (Colour-PET)
+| 0 | 1 | 1 | Multicolour text
+| 1 | 0 | 0 | Single-colour bitmap
+| 1 | 0 | 1 | Attribute colour bitmap (VDC)
+| 1 | 1 | 0 | Full-colour bitmap
+| 1 | 1 | 1 | Multicolour bitmap
+|===
+
+// Note: the mode descriptions in fpga/VIDEO.md name the bits inconsistently in places
+// (e.g. "extended mode bit r32.0", "hires bit in r25.7", background colours in "r34").
+// This chapter follows the r32 register description and roms/viccy.i65:
+// ATTR = bit 0, BITMAP = bit 1, EXT = bit 2; background colours 1/2 in r33.
+
+==== Text modes
+
+*Single-colour text.* Each character code from screen memory indexes the character
+generator, and its pixels are drawn in the foreground and background colours from r26. This
+is a PET screen with selectable colours.
+
+*Attribute colour text (VDC).* For each character, an attribute byte is also read from
+attribute memory (r20/r21):
+
+[cols="1,4"]
+|===
+| Bit 7 | Alternate character set (XOR'd with the VIA CA2 character set line)
+| Bit 6 | Reverse video
+| Bit 5 | Underline (scan line from r29)
+| Bit 4 | Blink
+| Bits 3–0 | Foreground colour
+|===
+
+Set pixels use the foreground colour from the attribute, clear pixels the background colour
+from r26.
+
+*Full-colour text (Colour-PET).* The attribute byte holds the foreground colour in bits 3–0
+and the background colour in bits 7–4. There is no alternate character set bit; the
+character set is selected by VIA CA2 as on the PET.
+
+*Multicolour text.* An extension of the C64 multicolour text mode:
+
+[cols="1,4"]
+|===
+| Bit 7 | Alternate character set
+| Bit 6 | Reverse video (only when bit 5 = 0)
+| Bit 5 | Multicolour on for this character
+| Bit 4 | Blink (only when bit 5 = 0)
+| Bits 3–0 | Foreground colour
+|===
+
+Without the multicolour bit, the character looks as in attribute colour mode, but without
+underline. With it, each pair of pixels selects a colour: `00` background (r26), `01`
+background colour 1 (r33), `10` background colour 2 (r33), `11` foreground from the
+attribute.
+
+==== Bitmap (hires) modes
+
+In bitmap mode, screen memory (r12/r13) holds pixel data instead of character codes, and
+attribute memory (r20/r21) holds one attribute byte per character cell (8 pixels wide,
+r9 + 1 lines high). Typical sizes are 320x200 in 40-column mode and 640x200 in 80-column
+mode; other geometries are possible within the canvas.
+
+* *Single colour:* all pixels use the two colours from r26.
+* *Attribute colour (VDC):* background from r26, foreground from the cell's attribute byte.
+* *Full colour:* foreground (bits 3–0) and background (bits 7–4) from the attribute byte.
+* *Multicolour:* each pixel pair selects `00` background from the attribute (bits 7–4),
+  `01` background colour 1 (r33), `10` background colour 2 (r33), or `11` foreground from
+  the attribute (bits 3–0).
+
+=== Video memory
+
+All video data lives in the video bank, bank 8 ($080000–$08ffff). Three areas are used:
+
+* *Screen memory* (character codes or bitmap), start address in r12/r13,
+* *attribute memory*, start address in r20/r21,
+* *character generator memory* ("character ROM"), selected with r28.
+
+For normal use, put screen and attribute memory where the screen window at $8000 in bank 0
+can reach them (see $e805 and $e807 in <<_control_registers>>), so PET programs can write
+to them directly. The video controller can also display a different area than the one
+mapped to $8000, which gives you double buffering or several independent screens.
+
+*Character generator.* Each character takes 16 bytes instead of the usual 8, so
+characters can have more than 8 pixel rows (the "9th line" and beyond). A set of 256
+characters is therefore 4k. r28 bits 7–5 select one of eight 8k blocks in the video bank;
+each block holds two 4k character sets, selected by the VIA CA2 output as on the PET:
+
+[cols="1,2,2",options="header"]
+|===
+| r28 bits 7–5 | CA2 = 0 | CA2 = 1
+
+| 000 | $080000 | $081000
+| 001 | $082000 | $083000
+| 010 | $084000 | $085000
+| 011 | $086000 | $087000
+| 100 | $088000 | $089000
+| 101 | $08a000 | $08b000
+| 110 | $08c000 | $08d000
+| 111 | $08e000 | $08f000
+|===
+
+The boot code loads the PET character sets to $080000, so you can redefine characters by
+writing to the video bank.
+
+[[sprites]]
+=== Sprites
+
+The sprites follow the VIC-II closely; the VIC-II documentation is a good introduction.
+There are 8 sprites, or 16 in 16-sprite builds. With r63 = 4 (or 5 for sprites 8–15), each
+sprite has four registers, starting at r64, r68, r72 ... r92:
+
+[cols="1,5",options="header"]
+|===
+| Offset | Function
+
+| +0 | X coordinate, bits 0–7
+| +1 | Y coordinate, bits 0–7
+| +2 | Bits 1–0: X coordinate bits 8–9 (only bit 0 in 40-column mode). Bits 5–4: Y coordinate bits 8–9 (only bit 4 in single-resolution modes)
+| +3
+a| Control:
+
+* bit 0: enable
+* bit 1: expand X
+* bit 2: expand Y
+* bit 3: multicolour
+* bit 4: priority; when set, the screen content is drawn over the sprite
+* bit 5: show the sprite over the border
+* bit 6: fine coordinates (single VGA pixels and lines)
+* bit 7: use the alternate palette
+|===
+
+With r63 = 6, r64–r71 (r64–r79 in 16-sprite builds) hold the sprite colours.
+
+*Coordinates.* In 40-column mode, X counts in steps of two VGA pixels; in 80-column mode,
+single pixels. In 25-row modes each display line is two VGA lines, so Y counts in steps of
+two lines; in double resolution (r8 bits 1–0 = `11`), single lines. Control bit 6 gives
+single-pixel coordinates in all modes.
+
+*Sprite data.* As on the VIC-II, the controller first reads a pointer for each sprite, then
+the sprite data. The pointers are the top 8 (or 16) bytes of the page given in r42. Each
+pointer gives address bits 6–13 of a 64-byte block (63 bytes used); bits 14–15 come from
+r42 bits 6–7.
+
+=== Colour palette
+
+The palette holds 16 entries, chosen from 64 colours; there is a normal and an alternate
+palette (r63 = 0: r64–r79 and r80–r95). The default colours are those of the C128 VDC:
+
+[cols="1,3,1,3",options="header"]
+|===
+| No. | Colour | No. | Colour
+
+| 0 | black | 8 | dark red
+| 1 | dark grey | 9 | light red
+| 2 | dark blue | 10 | dark purple
+| 3 | light blue | 11 | light purple
+| 4 | dark green | 12 | brown
+| 5 | light green | 13 | yellow
+| 6 | dark cyan | 14 | light grey
+| 7 | light cyan | 15 | white
+|===
+
+// TODO: bit layout of a palette entry (presumably 2 bits each for R, G, B).
+
+[[raster-split]]
+=== Raster interrupts and split screens
+
+r30/r31 set the raster line for a match. With r35 bit 0 set, a match raises an interrupt;
+r36 shows and clears it.
+
+At the raster match, Viccy-II can also switch to a second set of values without any CPU
+help, for example to show bitmap graphics in the top half and text in the bottom half:
+
+[cols="1,1,5",options="header"]
+|===
+| Reg | Bit | Function
+
+| r40 | 0 | Writes to r12/r13, r20/r21 and r25 go to the alternate values
+| r40 | 1 | Alternate bitmap mode bit
+| r40 | 2 | Alternate attribute mode bit
+| r40 | 3 | Alternate extended mode bit
+| r40 | 4 | At the match, switch to the alternate palette
+| r40 | 5 | At the match, switch bitmap, attribute and extended bits to the alternate values
+| r40 | 6 | At the match, load the alternate attribute address
+| r40 | 7 | At the match, load the alternate screen memory address
+| r41 | 0–3 | Alternate raster row counter within a character cell
+| r41 | 6 | At the match, switch to the alternate horizontal scroll and border (r25)
+| r41 | 7 | At the match, load the alternate raster row counter
+|===
+
+Everything switches back to the normal values at the start of each frame.
+
+Example from the cheat sheet: switch to bitmap mode from raster line 356 ($164):
+
+[source,basic]
+----
+POKE 59520,32: POKE 59521,20+64 : REM R32: MAP REGISTERS INTO MEMORY
+POKE 59520+30,100               : REM RLINE LOW
+POKE 59520+31,1                 : REM RLINE HIGH
+POKE 59520+40,2+32              : REM ALT BITMAP, SWITCH MODES AT MATCH
+----
+
+// TODO(verify): the cheat sheet writes 20+64 to r32 (bits 2, 4 and 6: extended mode,
+// display enable, register map). Bit 4 of 20 is display enable, bit 2 extended mode.
+
+=== Screen geometry and interlace
+
+[source,basic]
+----
+POKE 59520,1: POKE 59521,HD   : REM R1: CHARACTERS PER LINE
+POKE 59520,38: POKE 59521,HP  : REM R38: HORIZONTAL POSITION (DEFAULT 8)
+POKE 59520,6: POKE 59521,VD   : REM R6: ROWS
+POKE 59520,39: POKE 59521,VP  : REM R39: VERTICAL POSITION
+POKE 59520,8: POKE 59521,2    : REM R8: INTERLACE
+POKE 59520,8: POKE 59521,3    : REM R8: DOUBLE VERTICAL RESOLUTION
+----
+
+// The cheat sheet gives 21 for HPOS and 110 for VPOS as example values.
+
+=== Compatibility
+
+The PET CRTC is emulated as far as makes sense with a fixed VGA timing in the background.
+Programs that change the character count, rows or character height work. Programs that
+depend on the exact CRTC timing do not: the horizontal and vertical total and sync
+registers are not emulated, so most "new" PET graphics demos that rely on timing tricks
+will not display correctly. Making the timing exact with wait states is possible in
+principle but not implemented.

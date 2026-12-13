@@ -69,6 +69,10 @@ include::chapters/24-building-from-source.adoc[]
 
 include::chapters/25-revisions.adoc[]
 
+= Release History
+
+include::chapters/26-release-history.adoc[]
+
 // Appendices are lettered A, B, C ... automatically
 
 include::chapters/a-memory-map.adoc[]

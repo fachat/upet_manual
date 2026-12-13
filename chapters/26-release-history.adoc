@@ -1,0 +1,45 @@
+== Major Changes
+
+// Dates are taken from the git history of the cbm_micropet, csa_ultracpu, cbm_ultipet and
+// upet_fpga repositories (first commits, release tags and key commits).
+
+The table lists the major steps in the development of the family, newest first.
+
+[cols="2,3,7",options="header"]
+|===
+| Date | Board / version | Change
+
+| July 2026
+| FPGA configuration, current boards
+| *Boot directly into fast RAM.* Previously the FPGA could only write to video RAM, so the
+  two RAM chips had to be swapped during boot. Extra handling of the CPU's BE (bus enable)
+  pin now lets the FPGA write to fast RAM as well, so it loads the boot loader directly
+  into fast RAM. Older boards that need the RAM swap are no longer supported.
+
+| April 2024 (1.0A); +
+  1.3A in August 2025
+| Ulti-PET 1.0A to 1.3A
+| *Ulti-PET.* A fully integrated board that combines the Ultra-CPU, the Micro-PET's PET I/O,
+  and extra I/O from several CS/A cards: dual SID with mixer and amplifier, fast serial
+  IEC, dual UART, SPI-10 and UEXT ports, joysticks, and CS/A expansion slots.
+
+| 2024; +
+  2.1A in January 2025
+| Ultra-CPU 2.x
+| *From CPLD to FPGA.* The programmable logic moves from a CPLD to an FPGA, a
+  TQFP-packaged Xilinx Spartan 6 (after an intermediate version 1.3C with a Spartan 3E,
+  2023/24). The larger logic allows colour video, bitmap modes, sprites and DAC audio with
+  DMA. Version 1.2B (July 2023) was the last CPLD-based Ultra-CPU.
+
+| December 2020; +
+  1.1B in March 2021
+| Micro-PET 1.x
+| *Micro-PET 1.0.* Test board for a CPLD-based PET replica, with black-and-white composite
+  and later VGA video output. Also the test bed for the SPI-based boot procedure. Based on
+  the CS/A PETIO board and previous CS/A designs.
+|===
+
+// TODO: which board revisions have the BE pin handling (upet_fpga commit 158ad17,
+// 2026-07-31: "ipl-write to fram, eliminating the need for f/v ram swap").
+// TODO: the last item was cut off after "Based on the CS/A PETIO board and previous" -
+// please complete.

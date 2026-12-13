@@ -1,8 +1,92 @@
 == Expansion Buses
 
-// Sources: ultrabus/README.adoc, Cheatsheet.adoc (Bus I/O)
+// Sources: ultrabus/README.adoc, fpga/README.md ($e804), ultipet/README.md,
+// Cheatsheet.adoc (Bus I/O), ultipet/Board/Bus.kicad_sch
 
 === The CS/A bus
+
+CS/A is a 6502-based bus with its own select lines, documented at
+http://www.6502.org/users/andre/csa/bus-1.1.html. On this family:
+
+* The bus has 20 address lines, i.e. a 1 MB address space, selected with */MEMSEL*.
+* A separate 2k I/O space is selected with */IOSEL*; cards should preferably use its first
+  256 bytes.
+* The CPU sees the bus memory as banks $10–$1F, so all of it is reachable with 24-bit
+  addresses.
+* The PET I/O ranges marked "bus" in <<io-map>> go to the bus with /IOSEL.
+* The bus runs at 1 MHz; see <<clocks>> for the bus clocks 2Phi2, 8Phi2 and 16 MHz.
+
+The Ultra-CPU is a CS/A CPU card. The Ulti-PET has one full-width CS/A slot for a single
+card, and a short CS/A connector for the Ultra-Bus expansion board.
+
+*Bus windows in bank 0.* Some cards expect to be addressed in bank 0. The bus window
+register $e804 maps $9000–$9fff and/or $c000–$cfff of the bus into CPU bank 0, and can
+map the $9xxx window to bus I/O instead of memory (see <<reg-e804>>).
+
+NOTE: Up to revision 1.2a the Ulti-PET's expansion slot had a problem; it is fixed in 1.3a.
+
 === Ultra-Bus
+
+The Ultra-Bus is a backplane that combines three kinds of slots:
+
+[cols="1,4",options="header"]
+|===
+| Bus | Notes
+
+| CS/A
+| Long and short CS/A connectors. Can be used as base board for an Ultra-CPU, or as
+  expansion board for the Ulti-PET.
+
+| Apple II
+| Slots 3, 5 and 7. The Apple II uses geographic addressing (each slot has a fixed address
+  range regardless of the card), so the Ultra-Bus contains this address decoding.
+
+| RC2014
+| A Z80-style bus with /RD and /WR instead of R/-W and a clock, but there are cards using
+  65xx/68xx chips, such as the 6850 serial card. Cards that need timing on the select lines
+  work in one specific RC2014 slot only. One RC2014 slot can be jumpered to RC6502.
+|===
+
 === Using Apple II, RC2014 and C64 cards
+
+With a CS/A CPU such as the Ultra-CPU or the Ulti-PET:
+
+* Bank 0 on the bus is occupied by the CPU, so memory on the other cards must be mapped
+  into another bank with jumpers.
+* The Apple II I/O space is placed at $02Cxxx on the bus, with geographic addressing; the
+  slot I/O ($C08x–$C0Fx) is in the second 128 bytes. It can be mapped into memory as on
+  the Apple II, or into the /IOSEL space.
+* With the bus window ($e804), the Apple II I/O window can be moved to $009xxx or $00Cxxx
+  in bank 0.
+* CS/A /MEMSEL maps to the RC2014 memory space (/MREQ), and /IOSEL to the RC2014 I/O space
+  (/IOREQ).
+
+Example from the cheat sheet: an RC2014 card, mapped like Apple II slot 6, appears at $96xx
+after mapping the $9xxx bus window into bank 0:
+
+[source,basic]
+----
+POKE 59396,1          : REM MAP BUS $9XXX (/MEMSEL) INTO BANK 0
+POKE 9*4096+6*256,X   : REM SET THE LED ON THE RC2014 CARD
+----
+
+*Apple II DMA.* An Apple II card can request the bus with /DMA. The CPU card then puts its
+address, data and control lines into high impedance. The upper four address lines are
+pulled low, so DMA accesses go to bus bank 0; the memory on the Ultra-CPU itself cannot be
+reached this way. This is mainly useful in CPU+MMU+BIOS systems, not with the Ultra-CPU.
+
+*Other bus masters.* An Apple II CPU card can run the whole Ultra-Bus (with no CS/A CPU
+plugged in); CS/A I/O then appears in the Apple II slot 2 ROM space and RC2014 I/O in the
+slot 6 ROM space. An RC6502 CPU can be used in the jumpered RC6502 slot. An RC2014 (Z80)
+CPU is *not* supported.
+
+// TODO: C64 cartridges. The family README says the Ultra-Bus accepts certain C64 expansion
+// cards, but ultrabus/README.adoc does not describe this.
+
 === Avoiding I/O conflicts
+
+CS/A cards used with the Ultra-CPU or the Ulti-PET must not overlap the I/O ranges that
+are already used on the board (see <<io-map>>). Check the address jumpers of every card
+against that table before plugging it in.
+
+The CS/A connector pinout is in <<_connector_pinouts>>.
