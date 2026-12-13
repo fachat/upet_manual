@@ -3,20 +3,27 @@
 :toclevels: 3
 :sectnums:
 
-This is the manual source used for GitHub Pages export.
-
+== Preface
+=== My Motivation
+=== What is the Ulti-PET and what is the Micro-PET
 == Introduction
-
-Add your project documentation here in AsciiDoc.
-
-== Build
-
-You can build this manual locally with:
-
-----
-make html
-----
-
-== Publish
-
-Publishing is handled automatically by the GitHub Actions workflow when changes are pushed to `main`.
+=== First steps on an Ulti-/Micro-PET
+== Software
+=== BASIC4 models
+==== Standard BASIC
+==== BASIC Extensions
+==== Editor Extensions
+=== BASIC2 models
+==== Standard BASIC
+=== BASIC1 models
+==== Standard BASIC
+== Hardware
+=== Overview
+=== Control registers
+=== Memory Map
+=== Video
+=== Sound
+=== Serial (RS232)
+=== IEEE488
+=== (Fast) serial IEC
+== Index
