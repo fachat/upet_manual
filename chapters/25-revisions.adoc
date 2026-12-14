@@ -4,3 +4,24 @@
 === Micro-PET
 === Ultra-CPU
 === Ultra-Bus
+
+=== CBMIO
+
+Only board revision *1.1B* is supported.
+
+WARNING: On the 1.1B, do *not* populate RN2 and RN3. They are on the PCB but not in the BOM,
+and may cause failures of the 75160 IEEE488 drivers. The BOM already has the correct
+74HCS245 bus drivers.
+
+Revisions 1.0A, 1.0B and 1.1A have hardware defects:
+
+* *1.0A*: Phi2 is not connected to a global clock input of the FPGA, which makes the design
+  hard to route. Fixed in 1.0B.
+* *1.0A and 1.0B*: the VSYNC input from the CPU board cannot be used, because the CPU drives
+  it push-pull while the CBMIO expects a signal that only pulls down. The gateware fakes a 50 Hz
+  interrupt instead. Fixed from 1.1 on.
+* *1.1A*: the FPGA does not configure itself while an active RS232 connection is attached;
+  the I2C lines are not connected to the keyboard connector.
+* *1.0A to 1.1A*: do not fit RN2 and RN3, as they may be the cause of failed 75160 IEEE488
+  drivers. The BOM lists 74LVC245 for U2, U3 and U11; they lack input hysteresis and must
+  be replaced by 74HCS245.

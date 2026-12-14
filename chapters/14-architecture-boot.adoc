@@ -34,6 +34,12 @@ The boards differ in the I/O around this core:
 | Everything of the Micro-PET plus the functions of the DUALSID and IEC/UART cards:
   second VIA for fast serial IEC and 5V SPI, dual UART, two SIDs with mixer and amplifier,
   I2C, UEXT and SPI-10 ports, joystick ports, tape with 9V, and CS/A expansion slots.
+
+| Ultra-CPU + Ultra-Bus + CBMIO
+| The CBMIO board is a CS/A I/O card with its own FPGA, which emulates the PET I/O chips:
+  both PIAs, both VIAs with the serial IEC interface, two UARTs and an I2C controller. Plugged
+  into an Ultra-Bus together with an Ultra-CPU, it makes the system an Ulti-PET without the
+  sound (no SIDs, no second tape port). Only CBMIO board 1.1B is supported.
 |===
 
 To the CPU, the machine looks like an ordinary 65816 computer, with two differences:

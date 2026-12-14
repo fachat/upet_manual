@@ -16,14 +16,14 @@ controller in <<_the_video_controller>>.
 
 | $e800–$e807 | FPGA | System control registers, see <<_control_registers>> | all
 | $e808–$e80b | FPGA | SPI interface | all
-| $e80c–$e80f | bus | I2C controller | Ulti-PET
-| $e810–$e813 | bus | PIA 1 (keyboard, tape, IEEE488 control) | Micro-PET, Ulti-PET, PETIO card
-| $e818–$e81f | bus | UART 1, RS232 | Ulti-PET, IEC/UART card
-| $e820–$e823 | bus | PIA 2 (IEEE488 data) | Micro-PET, Ulti-PET, PETIO card
-| $e828–$e82f | bus | UART 2, TTL serial / UEXT | Ulti-PET, IEC/UART card
+| $e80c–$e80f | bus | I2C controller | Ulti-PET, CBMIO
+| $e810–$e813 | bus | PIA 1 (keyboard, tape, IEEE488 control) | Micro-PET, Ulti-PET, PETIO card, CBMIO
+| $e818–$e81f | bus | UART 1, RS232 | Ulti-PET, IEC/UART card, CBMIO
+| $e820–$e823 | bus | PIA 2 (IEEE488 data) | Micro-PET, Ulti-PET, PETIO card, CBMIO
+| $e828–$e82f | bus | UART 2, TTL serial / UEXT | Ulti-PET, IEC/UART card, CBMIO
 | $e830–$e83f | FPGA | DAC audio with DMA | all
-| $e840–$e84f | bus | VIA 1 (user port, tape, IEEE488, character set) | Micro-PET, Ulti-PET, PETIO card
-| $e850–$e85f | bus | VIA 2 (fast serial IEC, 5V SPI) | Ulti-PET, IEC/UART card
+| $e840–$e84f | bus | VIA 1 (user port, tape, IEEE488, character set) | Micro-PET, Ulti-PET, PETIO card, CBMIO
+| $e850–$e85f | bus | VIA 2 (fast serial IEC, 5V SPI) | Ulti-PET, IEC/UART card, CBMIO
 | $e860–$e87f | bus | SID 1 | Ulti-PET, DUALSID card
 | $e880–$e8df | FPGA | Viccy-II video controller (96 bytes when memory-mapped) | all
 | $e8e0–$e8ff | bus | SID 2 | Ulti-PET, DUALSID card
@@ -186,7 +186,8 @@ speakers (under 1 W) directly; they are switched off when a plug is in the audio
 
 === Serial (RS232 and TTL)
 
-The Ulti-PET (and the IEC/UART card) has a dual UART, compatible with the 16550. UART 1
+The Ulti-PET (and the IEC/UART card) has a dual UART, compatible with the 16550. The CBMIO
+board emulates two 16550-compatible UARTs in its FPGA, at the same addresses. UART 1
 ($e818) drives the RS232 port (DB9 connector). UART 2 ($e828) is a TTL-level serial port,
 shared with the UEXT connector. A jumper connects UART 2 to the USB-to-serial converter on
 the USB-C power connector instead.
@@ -204,6 +205,15 @@ the USB-C power connector instead.
 | +6 | Modem status |
 | +7 | Scratch |
 |===
+
+*Baud rate.* Both the Ulti-PET's UART crystal (1.8432 MHz) and the CBMIO's UART clock
+(18.432 MHz divided by 10) give a base of 1,843,200 Hz, so
+
+  baud rate = 1,843,200 / (16 × divisor)
+
+For example, divisor 1 gives 115,200 baud, and divisor 12 gives 9,600 baud. On the CBMIO, a
+divisor of 0 stops the baud rate generator. The CBMIO UARTs have 16-byte FIFOs with receive
+trigger levels of 1, 4, 8 and 14 bytes; the FIFO DMA mode has no external DMA interface.
 
 From BASIC, use the I/O extension driver: RS232 is device 2 (UART 1) and device 18
 (UART 2), see <<serial-devices>>.
@@ -239,7 +249,34 @@ channel is cleared (a `PRINT#` does this automatically), because I2C is timing-s
 The UEXT port (an Olimex standard) carries 3.3V I2C, the TTL serial port (UART 2) and SPI
 device 0.
 
-// TODO: register description of the I2C controller.
+The I2C controller is a PCA9665: a real chip on the Ulti-PET, and an emulation in the FPGA
+on the CBMIO board. Both have the same registers:
+
+[cols="1,2,2",options="header"]
+|===
+| Address | Read | Write
+
+| $e80c | I2CSTA: status | INDPTR: indirect register selector
+| $e80d | I2CDAT: data / buffer | I2CDAT: data / buffer
+| $e80e | Selected indirect register | Selected indirect register
+| $e80f | I2CCON: control | I2CCON: control (clears SI)
+|===
+
+Indirect registers (selected through INDPTR): 0 = byte count, 1 = own address, 2 = SCL low time, 3 = SCL high time, 4 = timeout, 5 = software reset,
+6 = bus mode. To reset the controller, write $A5 and then $5A to the software reset register.
+In buffered mode (up to 68 bytes), write the count before filling the transmit buffer; this
+also resets the buffer pointer. Received data can be read one byte after another once SI is
+set. The controller raises an interrupt when both ENSIO and SI are set. After setting ENSIO,
+allow about 550 µs for start-up.
+
+*CBMIO differences.* The emulation is an I2C *master* only: there is no slave mode, and the
+own-address register is kept only for software compatibility. SCL and SDA are open-drain 3.3V
+lines that need external pull-ups. The SCL timing values follow the PCA9665's nominal
+28.5 MHz oscillator counts, but the real bus clock is a bit lower than the data sheet formula,
+especially at the fastest settings.
+
+// Note: up to the current schematic PDF, the Ulti-PET schematic labels the chip PCF9564; the
+// BOM has the pin-compatible PCA9665.
 
 === Keyboard
 
@@ -254,7 +291,7 @@ Ulti-PET implements a real shift lock, and holding it for a few seconds resets t
 
 === Tape
 
-Tape port 1 works as on the PET. On the Ulti-PET it provides 9V motor power for a real
+Tape port 1 works as on the PET. The CBMIO board has no second tape port. On the Ulti-PET it provides 9V motor power for a real
 datasette; on the Micro-PET it has 5V only. Tape port 2 is a TTL-level header and is
 normally used for IEEE488 device mode. With the I/O extension driver loaded, tape 2 moves
 from device 2 to device 17.

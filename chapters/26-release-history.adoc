@@ -1,7 +1,7 @@
 == Major Changes
 
 // Dates are taken from the git history of the cbm_micropet, csa_ultracpu, cbm_ultipet,
-// csa_ultrabus and upet_fpga repositories (commits and tags naming the board version). They give the time a
+// csa_ultrabus, csa_cbmio and upet_fpga repositories (commits and tags naming the board version). They give the time a
 // version was finished or published, and are approximate.
 
 The table lists the major steps in the development of the family, newest first.
@@ -9,6 +9,13 @@ The table lists the major steps in the development of the family, newest first.
 [cols="2,2,7",options="header"]
 |===
 | Date | Board / version | Change
+
+| Dec 2026
+| CBMIO 1.1B
+| CS/A I/O board with its own FPGA that emulates the PET I/O chips: both PIAs, both VIAs with
+  the serial IEC interface, two 16550-compatible UARTs and an I2C controller. Together with
+  an Ultra-CPU on an Ultra-Bus it makes an Ulti-PET without the sound. Earlier boards (1.0A,
+  1.0B and 1.1A, from 2026) have defects and are not supported.
 
 | Sep 2026
 | Ultra-CPU 3.0A

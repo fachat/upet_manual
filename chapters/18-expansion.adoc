@@ -16,7 +16,8 @@ http://www.6502.org/users/andre/csa/bus-1.1.html. On this family:
 * The PET I/O ranges marked "bus" in <<io-map>> go to the bus with /IOSEL.
 * The bus runs at 1 MHz; see <<clocks>> for the bus clocks 2Phi2, 8Phi2 and 16 MHz.
 
-The Ultra-CPU is a CS/A CPU card. The Ulti-PET has one full-width CS/A slot for a single
+The Ultra-CPU is a CS/A CPU card. The CBMIO board is a CS/A card that adds the complete PET I/O
+(emulated in its own FPGA) to it; see <<_overview>>. The Ulti-PET has one full-width CS/A slot for a single
 card, and a short CS/A connector for the Ultra-Bus expansion board.
 
 *Bus windows in bank 0.* Some cards expect to be addressed in bank 0. The bus window
