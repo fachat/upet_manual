@@ -11,6 +11,7 @@ All members of the family share the same core, first built as the Ultra-CPU boar
 * 512k of *fast RAM* (banks 0–7) connected directly to the CPU,
 * 512k of *video RAM* (banks 8–15), shared between the CPU and the video output,
 * a Xilinx Spartan 6 FPGA that sits between the CPU and the video RAM,
+  (the Ultra-CPU 3.0 has a larger Spartan 6 and twice the RAM, with larger RAM chips),
 * two SPI flash chips: one holds the FPGA configuration, the other the CPU boot code and
   all ROM images,
 * SPI devices for USB (MAX3421E), SD card, network, and a battery-buffered RTC with EEPROM.

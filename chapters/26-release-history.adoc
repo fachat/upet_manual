@@ -1,45 +1,103 @@
 == Major Changes
 
-// Dates are taken from the git history of the cbm_micropet, csa_ultracpu, cbm_ultipet and
-// upet_fpga repositories (first commits, release tags and key commits).
+// Dates are taken from the git history of the cbm_micropet, csa_ultracpu, cbm_ultipet,
+// csa_ultrabus and upet_fpga repositories (commits and tags naming the board version). They give the time a
+// version was finished or published, and are approximate.
 
 The table lists the major steps in the development of the family, newest first.
 
-[cols="2,3,7",options="header"]
+[cols="2,2,7",options="header"]
 |===
 | Date | Board / version | Change
 
-| July 2026
-| FPGA configuration, current boards
-| *Boot directly into fast RAM.* Previously the FPGA could only write to video RAM, so the
-  two RAM chips had to be swapped during boot. Extra handling of the CPU's BE (bus enable)
-  pin now lets the FPGA write to fast RAM as well, so it loads the boot loader directly
-  into fast RAM. Older boards that need the RAM swap are no longer supported.
+| Sep 2026
+| Ultra-CPU 3.0A
+| Larger Spartan 6 FPGA in a BGA package. Twice the amount of RAM, using RAM chips of twice
+  the size.
 
-| April 2024 (1.0A); +
-  1.3A in August 2025
-| Ulti-PET 1.0A to 1.3A
-| *Ulti-PET.* A fully integrated board that combines the Ultra-CPU, the Micro-PET's PET I/O,
-  and extra I/O from several CS/A cards: dual SID with mixer and amplifier, fast serial
-  IEC, dual UART, SPI-10 and UEXT ports, joysticks, and CS/A expansion slots.
+| Sep 2026
+| Ultra-Bus 2.1A
+| USB PD power management, and voltage regulators for +5V, −5V, +12V and −12V.
 
-| 2024; +
-  2.1A in January 2025
-| Ultra-CPU 2.x
-| *From CPLD to FPGA.* The programmable logic moves from a CPLD to an FPGA, a
-  TQFP-packaged Xilinx Spartan 6 (after an intermediate version 1.3C with a Spartan 3E,
-  2023/24). The larger logic allows colour video, bitmap modes, sprites and DAC audio with
-  DMA. Version 1.2B (July 2023) was the last CPLD-based Ultra-CPU.
+| Jul 2026
+| FPGA configuration
+| The FPGA writes the boot loader directly into fast RAM, using the BE handling of the
+  newer boards (see below). Older boards that needed the RAM swap during boot are no longer
+  supported.
 
-| December 2020; +
-  1.1B in March 2021
-| Micro-PET 1.x
-| *Micro-PET 1.0.* Test board for a CPLD-based PET replica, with black-and-white composite
-  and later VGA video output. Also the test bed for the SPI-based boot procedure. Based on
-  the CS/A PETIO board and previous CS/A designs.
+| Jul 2026
+| Ultra-CPU 2.2A
+| HDMI video output.
+
+| Aug 2025
+| Ulti-PET 1.3A
+| New pinout for the VGA output, so the FPGA can use LVDS driver pairs. USB-C connector for
+  power. Support for the extended Ulti-PET keyboard connector. Fixed layout of the expansion
+  bus connector, which was mirrored before. Footprint and BOM optimisations.
+
+| Jan 2025
+| Micro-PET 3.1A
+| USB-C instead of a barrel connector for power. Layout and BOM optimisations.
+
+| Jun 2024
+| Ultra-Bus 2.0B
+| Small bus connector, so the Ultra-Bus can be used as expansion bus for the Ulti-PET. One
+  RC2014 slot (the one that could be jumpered to RC6502) is replaced by a C64 expansion
+  slot.
+
+| Jun 2024
+| Micro-PET 3.0B
+| Spartan 6 FPGA instead of the CPLD, with BE handling. VGA video output, DAC audio output
+  with audio connector.
+
+| Jun 2024
+| Ultra-CPU 2.0B
+| Spartan 6 FPGA, and handling of the CPU's BE (bus enable) pin. Previously the
+  programmable logic could only write to video RAM; with BE handling it can also write to
+  fast RAM, which later allowed booting directly from fast RAM.
+
+| Apr 2024
+| Ulti-PET 1.0A
+| First Ulti-PET: the Ultra-CPU, the Micro-PET's PET I/O and extra I/O from several CS/A
+  cards fully integrated on one board (dual SID with mixer and amplifier, fast serial IEC,
+  dual UART, SPI-10 and UEXT ports, joysticks, CS/A expansion slots). Spartan 6 FPGA and BE
+  handling from the start.
+
+| Jan 2024
+| Ultra-CPU 1.3C
+| Stereo audio jack.
+
+| Dec 2023
+| Ultra-Bus 1.0A
+| Backplane for the Ultra-CPU, which needs a bus board to work. A Euro-size PCB with three
+  CS/A slots, three Apple II slots and three RC2014 slots, one of which can optionally be
+  jumpered to RC6502.
+
+| Aug 2023
+| Ultra-CPU 1.3B
+| DAC audio output.
+
+| 2023
+| Ultra-CPU 1.3A
+| The colour video logic moves into the FPGA.
+
+| 2023
+| Ultra-CPU 1.3
+| Spartan 3 FPGA instead of the CPLD.
+
+| 2022
+| Ultra-CPU 1.x
+| First Ultra-CPU, a CS/A CPU card with a Xilinx XC95288XL CPLD. Version 1.2B (July 2023)
+  was the last CPLD-based release.
+
+| Feb 2022
+| Micro-PET 2.1A
+| Additional 512k of fast RAM next to the 512k of video RAM (first 2.x boards from May
+  2021).
+
+| Dec 2020 – Jan 2021
+| Micro-PET 1.x (up to 1.1B)
+| Test board for a CPLD-based PET replica with a Xilinx XC95288XL CPLD, black-and-white
+  composite video output and 512k of (video) RAM only. Also the test bed for the SPI-based
+  boot procedure. Based on the CS/A PETIO board and previous CS/A designs.
 |===
-
-// TODO: which board revisions have the BE pin handling (upet_fpga commit 158ad17,
-// 2026-07-31: "ipl-write to fram, eliminating the need for f/v ram swap").
-// TODO: the last item was cut off after "Based on the CS/A PETIO board and previous" -
-// please complete.

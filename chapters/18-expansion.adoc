@@ -23,11 +23,25 @@ card, and a short CS/A connector for the Ultra-Bus expansion board.
 register $e804 maps $9000–$9fff and/or $c000–$cfff of the bus into CPU bank 0, and can
 map the $9xxx window to bus I/O instead of memory (see <<reg-e804>>).
 
-NOTE: Up to revision 1.2a the Ulti-PET's expansion slot had a problem; it is fixed in 1.3a.
+NOTE: Up to revision 1.2a the Ulti-PET's expansion bus connector was laid out mirrored; a
+reverser board fixes this for 1.2a. Revision 1.3a has the corrected layout.
 
 === Ultra-Bus
 
-The Ultra-Bus is a backplane that combines three kinds of slots:
+The Ultra-Bus is a backplane that combines several kinds of slots. The Ultra-CPU needs it
+(or another bus board) to work; for the Ulti-PET it is an expansion board. The slots
+depend on the revision:
+
+[cols="1,4",options="header"]
+|===
+| Revision | Slots and features
+
+| 1.0A | Three CS/A, three Apple II and three RC2014 slots; one RC2014 slot can be jumpered to RC6502
+| 2.0B | Adds the short bus connector for use with the Ulti-PET. One RC2014 slot (the RC6502 one) is replaced by a C64 expansion slot
+| 2.1A | Adds USB PD power management and regulators for +5V, −5V, +12V and −12V
+|===
+
+The slot types:
 
 [cols="1,4",options="header"]
 |===
@@ -44,7 +58,11 @@ The Ultra-Bus is a backplane that combines three kinds of slots:
 | RC2014
 | A Z80-style bus with /RD and /WR instead of R/-W and a clock, but there are cards using
   65xx/68xx chips, such as the 6850 serial card. Cards that need timing on the select lines
-  work in one specific RC2014 slot only. One RC2014 slot can be jumpered to RC6502.
+  work in one specific RC2014 slot only. On revision 1.0A, one RC2014 slot can be jumpered
+  to RC6502.
+
+| C64
+| One C64 expansion slot, from revision 2.0B.
 |===
 
 === Using Apple II, RC2014 and C64 cards
@@ -77,11 +95,11 @@ reached this way. This is mainly useful in CPU+MMU+BIOS systems, not with the Ul
 
 *Other bus masters.* An Apple II CPU card can run the whole Ultra-Bus (with no CS/A CPU
 plugged in); CS/A I/O then appears in the Apple II slot 2 ROM space and RC2014 I/O in the
-slot 6 ROM space. An RC6502 CPU can be used in the jumpered RC6502 slot. An RC2014 (Z80)
+slot 6 ROM space. On revision 1.0A, an RC6502 CPU can be used in the jumpered RC6502 slot. An RC2014 (Z80)
 CPU is *not* supported.
 
-// TODO: C64 cartridges. The family README says the Ultra-Bus accepts certain C64 expansion
-// cards, but ultrabus/README.adoc does not describe this.
+// TODO: how the C64 expansion slot (from revision 2.0B) is mapped into the CS/A address
+// space, and which C64 cards work.
 
 === Avoiding I/O conflicts
 
