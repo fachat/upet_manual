@@ -5,6 +5,44 @@
 === The 65816 in emulation and native mode
 === Fast RAM and video RAM
 === Mapping the low 32k ($e802)
+
+The lowest 32k of bank 0 hold the zero page, the stack, the system variables and the BASIC
+program. With the low 32k bank register $e802 you can replace all of it at once with another
+32k page:
+
+* $00–$0f: one of the 16 pages of the 512k fast RAM. $00 is the normal PET memory.
+* $10–$1f: one of the 16 pages of the 512k video RAM, e.g. to prepare screens, character
+  sets or sprite data with normal 16 bit addresses, also in emulation mode.
+* $20–$3f: memory on the CS/A bus.
+
+The firmware uses this to run its drivers (USB, SD card DOS, serial and I2C) in their own
+32k pages 14 and 15 of the fast RAM, with their own zero page and stack, without disturbing
+the running BASIC.
+
+Code that switches the low 32k must run outside of it, e.g. at $9000, and must not use the
+stack or zero page until the original page is mapped back. Interrupts should be disabled, as
+the interrupt handlers use the zero page and the stack.
+
+A short example, run from $9000, that copies 256 bytes from video RAM page $11
+($088000–$08ffff) to $9800:
+
+[source]
+----
+        sei
+        lda #$11        ; video RAM page 1, $088000-$08ffff
+        sta $e802
+        ldx #0
+loop    lda $1000,x     ; video RAM $089000
+        sta $9800,x
+        inx
+        bne loop
+        lda #$00        ; back to the normal low 32k
+        sta $e802
+        cli
+----
+
+Older FPGA versions only map the fast RAM pages $00–$0f. They ignore bits 4–7, and read them
+back as 0. See <<reg-e802>> for the details.
 === 8296 memory map emulation
 === Write protection of the ROM areas
 === Memory used by the firmware (banks 14 and 15)

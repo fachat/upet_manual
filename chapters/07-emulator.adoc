@@ -5,3 +5,26 @@
 === Installing
 === Running the Ulti-PET / Micro-PET firmware
 === Disk and SD card images
+
+=== Hardware options
+
+The `-H` (`--hardware`) option of `xupet` selects hardware details to simulate. It takes a
+comma separated list; prefix an entry with `-` to switch it off again (`+` switches it on).
+
+[cols="1,4",options="header"]
+|===
+| Option | Meaning
+
+| `UART1`, `UART2` | Simulate the two serial ports
+| `LOW32KFONLY` | Simulate an older FPGA, where the low 32k bank register $e802 only uses bits 0–3 and can only map the 16 pages of fast RAM. Without it, the emulator uses the wide mapping: $00–$0f fast RAM, $10–$1f video RAM, $20–$3f CS/A bus (see <<reg-e802>>)
+| `RTC=yyyymmdd-hhmm` | Start time of the real time clock
+|===
+
+The emulator has no CS/A bus memory. When $e802 selects the bus, or a value above $3f, the
+low 32k read back as an empty bus and writes are ignored.
+
+For example, to run the firmware as on an older FPGA, with the first serial port:
+
+----
+xupet -H UART1,LOW32KFONLY
+----

@@ -10,7 +10,7 @@ and <<_peripheral_chips_and_interfaces>>.
 
 | $e800 | 59392 | Register bank select | `$ff` = Micro-/Ulti-PET registers
 | $e801 | 59393 | Memory map control | Bank lock, boot map, 8296 enable, write protection
-| $e802 | 59394 | Low 32k bank | Which 32k of fast RAM is at $0000–$7fff
+| $e802 | 59394 | Low 32k bank | Which 32k page is at $0000–$7fff: $00–$0f fast RAM, $10–$1f video RAM, $20–$3f CS/A bus
 | $e803 | 59395 | Speed control | 1 / 2 / 4 MHz / full speed
 | $e804 | 59396 | Bus window | Map CS/A bus $9xxx / $cxxx into bank 0
 | $e805 | 59397 | Video window | Which part of the video bank is at $8000

@@ -77,15 +77,31 @@ not 64k CPU banks.
         |    |         Video window (mapped from VRAM)   |    |   |    |
         +----+ $008000                                   +----+   +----+  $008000
         |    |         32k BASIC RAM                     |    |
-        +----+ $000400                                   |    |  Any of the 16 32k blocks
-        |    |         system variables                  |    |  of fast RAM, selected
-        +----+ $000200                                   |    |  with $e802
+        +----+ $000400                                   |    |  Any 32k page of fast RAM,
+        |    |         system variables                  |    |  video RAM or the CS/A bus,
+        +----+ $000200                                   |    |  selected with $e802
         |    |         CPU stack                         |    |
         +----+ $000100                                   |    |
         |    |         zero page                         |    |
         +----+ $000000                                   +----+  $000000
 ....
 
+
+=== Low 32k mapping ($e802)
+
+The lowest 32k of bank 0 ($0000–$7fff) can show any of these 32k pages:
+
+[cols="1,3,3",options="header"]
+|===
+| $e802 | Page | Physical address
+
+| $00–$0f | Fast RAM page 0–15 | $000000–$07ffff, value × $8000
+| $10–$1f | Video RAM page 0–15 | $080000–$0fffff, $080000 + (value − $10) × $8000
+| $20–$3f | CS/A bus memory | via /MEMSEL
+| $40–$ff | nothing | –
+|===
+
+Older FPGA versions only map the 16 fast RAM pages. See <<reg-e802>>.
 
 === Video bank (bank 8)
 
