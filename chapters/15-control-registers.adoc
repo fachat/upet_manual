@@ -80,15 +80,17 @@ The write protection bits of $e801 only apply to $9000–$ffff, so a page mapped
 32k is always writable. While the boot bit in $e801 is set, the low 32k come from the boot
 image in video RAM, whatever $e802 holds.
 
+NOTE: On the Ulti-PET and on Ultra-CPU boards before 3.0, the CS/A bus does not get bit 0 of
+$e802 as address line A15, so only the even bus pages $20, $22, ... $3e are distinct. See
+<<issue-low32k-bus-a15>>.
+
 NOTE: Older FPGA versions only use bits 0–3 and can only map fast RAM. Bits 4–7 are ignored
 and read back as 0, so software can detect the wide mapping by writing $10 and reading it
 back. The emulator simulates the older FPGAs with the hardware option `LOW32KFONLY` (see
 <<_the_xcbm_emulator>>).
 
 // TODO (FPGA): the CS/A bus mapping ($20-$3f) is prepared in MapperPET.vhd, but
-// low32k_memsel is still tied to '0'. Also, RA(19) is taken from the CPU bank (0), so
-// only lowbank(3:0) reaches the bus address: $30-$3f would mirror $20-$2f (512k instead
-// of 1M). Update this section when the bus mapping is enabled.
+// low32k_memsel is still tied to '0'. Update this section when the bus mapping is enabled.
 
 [[reg-e803]]
 === $e803 (59395) Speed control

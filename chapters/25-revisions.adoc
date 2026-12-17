@@ -1,8 +1,22 @@
 == Board Revisions and Known Issues
 
 === Ulti-PET
+
+[[issue-low32k-bus-a15]]
+*Low 32k mapped to the CS/A bus: A15 not mapped.* When the low 32k bank register $e802
+maps the CS/A bus into the low 32k ($20–$3f), the bus gets its address line A15 directly from
+the CPU, not the mapped A15 that the fast RAM uses. In the low 32k, the CPU's A15 is always 0,
+so bit 0 of $e802 does not reach the bus: the pages $20 and $21, $22 and $23, and so on, all show
+the lower 32k of the same 64k of bus memory. Use even page numbers only; this gives 16 pages, or
+512k of the 1M bus address space. See <<reg-e802>>.
+
 === Micro-PET
 === Ultra-CPU
+
+*Versions before 3.0:* the same A15 issue as on the Ulti-PET applies when the CS/A bus is
+mapped into the low 32k (see <<issue-low32k-bus-a15>>). It is fixed on the Ultra-CPU 3.0A,
+which uses the mapped A15 for the bus.
+
 === Ultra-Bus
 
 === CBMIO
