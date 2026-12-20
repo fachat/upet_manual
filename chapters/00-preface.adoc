@@ -3,26 +3,225 @@
 
 === My Motivation
 
-// TODO: personal story - why a PET clone, why now.
+When I was at school, the home computer revolution just had started. It must have been around between 1980 and 1982,
+when our school got a "computer room" for student use. Of course, this was nothing compared to what is available today.
+It was a small room, maybe 3x3 meters, and in the beginning it had an old HP (I think) machine where you could enter
+BASIC in a one line editor, output (only) to another screen, and save and load back to and from tape. It was tedious to use.
+
+Imagine the delight, when suddenly a Commodore 3032 popped up in that room, with a 3040 floppy disk. A full screen editor!
+And a disk you could load files from without the hassle to look for the right place on the tape etc. Something much
+more approachable.
+
+So, I learned to program in BASIC. First programs were more spaghetti than real code, but it improved. In the last 
+years at school I could type in a small BASIC game in 15 minutes or so, and play the rest of the time when I didn't have
+the diskette with me and an hour off. 
+
+Later we got another 4032, and an 8032, with a 8250 disk drive (if I remember correctly). But the next step in my progression
+was when I got me Commodore 64 for myself in what must have been 1983. I quickly learned to use it, programming in machine
+language, and writing tools like monitor programs and an own assembler program. 
+
+But, I also learned, that I couldn't play the games that I got so accustomed to on the PET, on the Commodore 64. They 
+are just not compatible enough.
+
+I had, with a friend, been tinkering with self-built 6502 computers during my time at school. My friend was basically
+doing the hardware, and I was doing the software. We built a converter so you could use 1541 disk drive with a 
+PET for example. Or a telephone switch system: multiple hardware revsions and software re-writes and lots of fun
+(and frustration) when conference calls or forwarded calls worked, or not worked...
+
+When I got to university in 1989, I finally decided to build an own 6502 computer on perfboard, based on the Commodore PET
+design, so I could also run the old games on it. And because I wanted to do some "add ons" and I found the specs of the
+74ls610 MMU in a datasheet, I built a 6502 machine, with 1 MB address space an the "CS/A" bus I designed, wiht an MMU to 
+manage it, and (somewhat) compatible
+I/O to the PET (I could only fit all the I/O onto two Euro perfboards, so had to move some I/O lines around). 
+
+Years have passed by, the MMU based machine started my GeckOS operating system, many more I/O boards were added,
+like floppy disk controller, up to SD-Card, USB, Ethernet, SCSI controllers, and a DMA engine. 
+My boards also got more professional. From hand drawn schematics over Eagle(tm)-based schematics and layouts (in the first
+years without protective coating or silkscreen prints to save money, finally to Kicad-based designs and professional
+manufacturing with assembly.
+
+I had long had the idea of combining all the necessary things parts required for a PET clone onto a single Euro PCB
+(which was my PCB size limit on Eagle due to the license I had). I just hadn't felt the pressure to do so.
+Then the Mini-PET came out. It is a re-build of the PET, with at first only 40 column display (but now also supporting 80 col).
+With my experience ... I found that this system was not exploring the potential capabilities that I had already seen. 
+A PET clone could do so much more....
+
+And that is where I started building the first Micro-PET iteration - which has noe become a whole family of machines.
 
 === What is the Ulti-PET and what is the Micro-PET
 
-// TODO: short family overview: Ulti-PET, Micro-PET, Ultra-CPU (+PETIO), Ultra-Bus.
-// Source: upet_family/README.adoc
+It all started with what I called the "Micro-PET", because its board was even smaller than the Mini-PET. 
+This really just is a PET clone. It only has extensions that are implemented using the CPLD (in first iterations)
+or FPGA (in later iterations), like the SPI-based USB, SD-Card and Ethernet support. 
+
+As I developed this, I wanted to use all (or at least quite some of) the I/O boards I had already built 
+for my original PET clone in 1989. This then led to the Ultra-CPU: A board that has the fast CPU and video,
+as well as the FPGA-based I/O on it, and for the rest interfaces to the CS/A bus.
+
+Finally, as a few people on the web have started talking about their "dream computer", I also did mine:
+I designed to CS/A extension boards for Dual-SID, and fast serial I/O, and tested these new features there.
+Which is by the way much cheaper than building whole new computers all the time....
+Then I integrated this into the "Ulti-PET", which has basically all I/O I could think of. 
+
+Today the family consists of these boards:
+
+* *Micro-PET*: the compact PET clone on a single 100x190 mm board. It has all the standard
+  PET I/O (IEEE488, keyboard, user port, tape with 5V only), plus USB, SD card, network,
+  real-time clock and DAC audio, all through the FPGA.
+* *Ultra-CPU*: the FPGA-based core with CPU, RAM, video and the SPI devices on a CS/A bus
+  card, without any PET I/O. It needs a bus board, such as the Ultra-Bus, and gets its PET
+  I/O from CS/A cards:
+** with the *PETIO* card it becomes a Micro-PET,
+** with the FPGA-based *CBMIO* card it becomes an Ulti-PET without the sound.
++
+As the Ultra-CPU itself has nothing PET-specific, it could also be the base for clones of
+other CS/A-based machines.
+* *Ulti-PET*: the fully integrated board, with everything of the Micro-PET plus dual SID
+  with mixer and amplifier, fast serial IEC, RS232 and TTL serial, I2C, SPI-10 and UEXT
+  ports, joysticks, a tape port with 9V, and CS/A expansion slots.
+* *Ultra-Bus*: the backplane for the Ultra-CPU, and the expansion board for the Ulti-PET.
+  Besides CS/A cards it takes certain Apple II, RC2014 and C64 expansion cards.
+
+All boards run the same firmware, and the same FPGA design with board-specific variants. The
+<<_release_history,release history>> lists how the boards developed.
 
 === Which board has which feature
 
-// TODO: feature table, one row per feature, one column per board
-// (Micro-PET / Ulti-PET / Ultra-CPU+PETIO). Later chapters can then just say "Ulti-PET only".
+The table shows the features of the current board revisions. In the rest of this manual,
+features that are not available on all boards are marked, for example "(Ulti-PET only)".
+The Ultra-CPU always needs a bus board such as the Ultra-Bus.
+
+[cols="4,1,1,1,1",options="header"]
+|===
+| Feature | Micro-PET | Ulti-PET | Ultra-CPU + PETIO | Ultra-CPU + CBMIO
+
+5+h| Core (FPGA, CPU, memory)
+| W65816 CPU, up to 13.5 MHz | ✓ | ✓ | ✓ | ✓
+| 512k fast RAM, 512k video RAM ^1^ | ✓ | ✓ | ✓ | ✓
+| Boot from SPI flash, five PET models (BASIC 1, 2, 4/40, 4/80, 8296) | ✓ | ✓ | ✓ | ✓
+| Viccy-II video, VGA, 16 of 64 colours, Colour-PET, bitmaps, sprites | ✓ | ✓ | ✓ | ✓
+| HDMI output | – | – | ✓ ^2^ | ✓ ^2^
+| DAC audio with DMA | ✓ | ✓ | ✓ | ✓
+| USB host (keyboard, mouse) | ✓ | ✓ | ✓ | ✓
+| SD card | ✓ | ✓ | ✓ | ✓
+| Network port (Ethernet or WiFi breakout) | ✓ | ✓ | ✓ | ✓
+| Real-time clock with settings EEPROM | ✓ | ✓ | ✓ | ✓
+
+5+h| PET I/O
+| IEEE488, including device mode | ✓ | ✓ | ✓ | ✓ ^5^
+| PET keyboard (N-type, B-type) and C64 keyboard | ✓ | ✓ | ✓ | ✓
+| User port | ✓ | ✓ | ✓ | ✓
+| Tape 1 | 5V only | ✓ incl. 9V | 5V only | 5V only
+| Tape 2 | – | ✓ | ✓ | –
+| B-series keyboard and user port connectors | – | – | – | ✓
+
+5+h| Extended I/O
+| Fast serial IEC (C64-style drives), including device mode | – | ✓ | – | ✓
+| RS232 and TTL serial (two UARTs) | – | ✓ | – | ✓
+| I2C | – | ✓ | – | ✓
+| Dual SID with mixer and speaker amplifier | – | ✓ | – ^3^ | – ^3^
+| Two joystick ports (single or dual mode) | – | ✓ | – | ✓ ^6^
+| SPI-10 5V port | – | ✓ | – | ✓
+| SPI-10 3.3V and UEXT ports | – | ✓ | – | –
+| Shift lock and reset key on the extended keyboard connector | – | ✓ | – ^7^ | – ^7^
+| CS/A expansion | – | ✓ ^4^ | ✓ | ✓
+|===
+
+^1^ The Ultra-CPU 3.0 has twice the RAM. +
+^2^ From Ultra-CPU 2.2. +
+^3^ Possible with the separate DUALSID CS/A card. +
+^4^ One full CS/A slot, plus the short connector for the Ultra-Bus. +
+^5^ Supported by the hardware; the FPGA configuration for device mode is not finished yet. +
+^6^ From CBMIO 1.1A; version 1.0 had no joystick ports. +
+^7^ PETIO and CBMIO rely on the keyboard for shift lock: a standard PET keyboard, or a keyboard
+with a built-in shift lock circuit, such as the UPet keyboards from version 3.
 
 === How to read this manual
 
-// TODO: Part I for users, Part II for programmers, Part III hardware reference, Part IV builders.
+The manual is divided into parts for different readers. You do not need to read it from
+front to back.
+
+* *Part I, Using the Machine*, is for everyone who wants to use a finished machine: setting
+  it up, the boot menu and settings, the screen editor and keyboards, BASIC, storage, and
+  the other interfaces. It assumes you know your way around a Commodore PET or another
+  Commodore 8-bit computer; for the basics of BASIC it refers to the original Commodore
+  manuals.
+* *Part II, Programming*, is for programmers who want to use the new features: memory
+  banking with the 65816, graphics, sound, I/O, firmware calls and the machine language
+  monitor.
+* *Part III, Hardware Reference*, describes the hardware down to the registers: the
+  architecture and boot process, the control registers, the video controller, the
+  peripheral chips and the expansion buses.
+* *Part IV, Building*, is for people who build a board themselves: ordering PCBs and parts,
+  assembly, programming the flash chips, the first power-on, cases and keyboards, and
+  building the FPGA configuration and firmware from source. It also lists the known issues
+  of each board revision.
+* *Release History* gives an overview of how the boards developed.
+* The *appendices* collect reference tables: memory map, register summary, SPI flash
+  layout, screen codes, keyboard matrices, connector pinouts and more.
 
 === Conventions used in this manual
 
-// TODO: key names (e.g. kbd:[LEFT SHIFT]), hex notation ($e800 / 59392), board-specific markers.
+[cols="1,3",options="header"]
+|===
+| Convention | Meaning
+
+| kbd:[RETURN], kbd:[LEFT SHIFT] + kbd:[1]
+| Keys on the keyboard. A `+` means: hold the keys together.
+
+| `$e800`
+| A hexadecimal number. Addresses are usually given in hexadecimal, with the decimal value
+  for use with `PEEK`, `POKE` and `SYS` where it helps, for example $e800 (59392).
+
+| `$088000`
+| A 24-bit address of the 65816, including the bank number (here bank $08, the video bank).
+  Addresses with four hex digits are in bank 0, the PET's normal 64k.
+
+| `%01000000`
+| A binary number, used for bit patterns in registers.
+
+| r32
+| Register 32 of the Viccy-II video controller (see <<_the_video_controller>>).
+
+| /IRQ, /RES
+| Signal names starting with a slash are active low.
+
+| (Ulti-PET only)
+| The feature is only available on the boards named. See the feature table above.
+
+| 1.3A
+| A board revision, as printed on the PCB.
+
+| `POKE 59520,1`
+| Something you type in, or program code.
+|===
+
+The manual also uses these markers for notes:
+
+NOTE: Additional information.
+
+TIP: A useful hint.
+
+IMPORTANT: Something you should not miss.
+
+WARNING: Something that can make the machine misbehave, or lose data.
 
 === Credits
 
-// TODO: Steve Gray (editor ROMs, keyboard), Michael Steil / X16 (CMDR-DOS), Supermon816 author, ...
+This project stands on the shoulders of others, and uses their work:
+
+* *Steve J. Gray*: the editor ROM project, which provides the extended editor ROMs with
+  Colour-PET support, C64 keyboard support and the DOS wedge, and the MX replacement
+  keyboard PCBs that the keyboard designs here are based on.
+* *Michael Steil* and the *Commander X16* project: CMDR-DOS and the FAT32 library, which
+  give the SD card support. The boot screen also credits *ZeroByteOrg* for SD/FAT32.
+* *William J. Brier* (BDD on the 6502.org forum): the Supermon 816 machine language
+  monitor.
+* *Daniel Lehenbauer*: the Standard for CBM/PET Memory-Mapped Extensions, used for the
+  register banks and hardware detection.
+* Thingiverse user *rsheldiii*: the parametric generator for the 3D-printed keycaps.
+* *Commodore*: the original PET ROMs, character sets and the PET burn-in test program.
+* The *6502.org* community, where the CS/A bus and the SPI-10 specification are documented,
+  and where many ideas for this project were discussed.
+
+// TODO: further people to thank (testers, contributors).

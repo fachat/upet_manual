@@ -8,7 +8,7 @@ and <<_peripheral_chips_and_interfaces>>.
 |===
 | Address | Decimal | Name | Function
 
-| $e800 | 59392 | Register bank select | `$ff` = Micro-/Ulti-PET registers
+| $e800 | 59392 | Register bank select | `$ff` = Micro-/Ulti-PET registers; planned: `$00` = identification, `$e8` = open bus (reset)
 | $e801 | 59393 | Memory map control | Bank lock, boot map, 8296 enable, write protection
 | $e802 | 59394 | Low 32k bank | Which 32k page is at $0000–$7fff: $00–$0f fast RAM, $10–$1f video RAM, $20–$3f CS/A bus
 | $e803 | 59395 | Speed control | 1 / 2 / 4 MHz / full speed

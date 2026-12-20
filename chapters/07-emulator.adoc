@@ -6,6 +6,38 @@
 === Running the Ulti-PET / Micro-PET firmware
 === Disk and SD card images
 
+=== Timing
+
+`xupet` follows the timing of the real machine. The CPU always runs on the 13.5 MHz memory
+clock; each CPU cycle takes at least one memory clock cycle.
+
+* At 1, 2 and 4 MHz ($e803 bits 0–1), each cycle waits until the next 1, 2 or 4 MHz slot,
+  as the FPGA stretches the high phase of phi2.
+* Bogus cycles, where the CPU does not access memory (VDA = VPA = 0), wait for a slot too.
+  With $e803 bit 7 set, they run at full speed in the time the CPU would otherwise wait,
+  so only the real memory accesses run at the slow speed.
+* Accesses to the CS/A bus and to the PET I/O chips at $e8xx (other than the registers in
+  the FPGA itself) always run in sync with the 1 MHz bus clock. The VIA and PIA timers count
+  at 1 MHz, whatever the CPU speed.
+
+The PET screen interrupt (VSYNC on PIA 1 CB1) follows the video mode, as on the hardware:
+50 Hz in the default 720x576 mode (20 ms per frame), 60 Hz when the video controller is
+switched to 720x480 (bit 6 of Viccy register 8, 16.68 ms per frame).
+
+Wait states for accesses to video RAM while the video controller reads it are not
+emulated.
+
+With the hardware option `CPLD` (see below), the emulator uses the timing of the 12.5 MHz
+system instead: a 50 MHz clock, with 48 clock cycles per bus cycle. The CPU runs at 12.5 MHz,
+and the "1 MHz" bus clock runs at 50/48 = 1.042 MHz.
+At 1, 2 and 4 MHz, the slow cycles end 12, 24, 36 and 48 clock cycles into each bus cycle.
+There is no bit 7 in $e803, so bogus cycles always wait for a slot. The VIA and PIAs are on the
+board and clocked with the CPU clock, so I/O accesses do not wait for the 1 MHz bus. Their
+timers, however, still count bus cycles in the emulator (see <<emu-known-issues>>). The PET
+screen interrupt
+comes every 16.77 ms (640x480 at 60 Hz, with 800 x 524 dots at 25 MHz), which is 17466⅔ bus
+clock cycles.
+
 === Hardware options
 
 The `-H` (`--hardware`) option of `xupet` selects hardware details to simulate. It takes a
@@ -17,8 +49,13 @@ comma separated list; prefix an entry with `-` to switch it off again (`+` switc
 
 | `UART1`, `UART2` | Simulate the two serial ports
 | `LOW32KFONLY` | Simulate an older FPGA, where the low 32k bank register $e802 only uses bits 0–3 and can only map the 16 pages of fast RAM. Without it, the emulator uses the wide mapping: $00–$0f fast RAM, $10–$1f video RAM, $20–$3f CS/A bus (see <<reg-e802>>)
+| `CPLD` | Simulate the original CPLD Micro-PET: the video control register is at $e800 (with the CPLD bit layout) instead of $e807, there is no colour RAM, the $8xxx window is always 4k, in one of four 4k blocks ($e805 bit 0 swaps its two 2k halves), and only the CRTC registers R9 and R12 work, with 640x480 at 60 Hz. The low 32k bank register works as with `LOW32KFONLY`. The control registers $e800–$e807 are write-only, as on the CPLD, and read as 0
 | `RTC=yyyymmdd-hhmm` | Start time of the real time clock
 |===
+
+With `CPLD`, the emulator also uses the timing of the 12.5 MHz system (see above). The
+firmware checks at boot whether it runs on the FPGA or the CPLD, and sets the video control
+register at $e800 or $e807 accordingly.
 
 The emulator has no CS/A bus memory. When $e802 selects the bus, or a value above $3f, the
 low 32k read back as an empty bus and writes are ignored.
@@ -28,3 +65,16 @@ For example, to run the firmware as on an older FPGA, with the first serial port
 ----
 xupet -H UART1,LOW32KFONLY
 ----
+
+[[emu-known-issues]]
+=== Known issues
+
+* *CPLD timers count bus cycles, not CPU cycles.* On the real CPLD Micro-PET, the VIA and the
+  PIAs are clocked with the CPU clock, so their timers count CPU cycles: at 12.5 MHz a VIA timer
+  runs 12.5 times faster than on a standard PET. With `-H CPLD`, the emulator still counts the
+  timers in bus cycles (50/48 = 1.042 MHz), whatever the CPU speed. Software that depends on the
+  timer rate, such as the jiffy clock, IEEE-488 timeouts or the burn-in timer tests, behaves
+  differently from the real machine. The burn-in timer 1 and timer 2 tests fail in the emulator
+  with `-H CPLD`, but pass on the real machine.
+* Wait states for accesses to video RAM while the video controller reads it are not emulated
+  (see <<_timing>>).

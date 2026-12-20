@@ -47,7 +47,7 @@ and the Commodore documentation apply. In short:
 * *VIA 1* ($e840): user port, cassette, IEEE488 handshake lines, and CA2, which selects the
   character set (text or graphics) as on the PET.
 
-*Joysticks (Ulti-PET).* The two joystick ports are connected to the user port. They can be
+*Joysticks (Ulti-PET, CBMIO from 1.1A).* The two joystick ports are connected to the user port. They can be
 switched between single and dual joystick wiring (compatible with "Stupid PET Tricks") with
 the VIA's peripheral control register:
 
@@ -223,8 +223,10 @@ From BASIC, use the I/O extension driver: RS232 is device 2 (UART 1) and device 
 IEEE488 works as on the PET, through PIA 2, PIA 1 and VIA 1. The connectors are a card
 edge and a 24-pin flat ribbon cable header (pinouts in <<_connector_pinouts>>).
 
-The Ulti-PET can additionally work as an IEEE488 *device*. The second tape port's lines are
-normally reused for this.
+The Micro-PET, the Ulti-PET, and the PETIO and CBMIO cards can additionally work as an
+IEEE488 *device*. On the CBMIO the hardware supports this, but the FPGA configuration for it
+is not finished yet. On the Ulti-PET, the second tape port's lines are normally reused for
+device mode.
 
 // TODO: how device mode is enabled and used.
 
@@ -288,11 +290,13 @@ matrices are in <<_keyboard_matrices>>.
 The Ulti-PET's extended keyboard connector adds 3.3V, I2C, and four extra select lines
 (KSEL0–3) for the enhanced keyboard. With a shift lock key on its own matrix position, the
 Ulti-PET implements a real shift lock, and holding it for a few seconds resets the machine.
+The PETIO and CBMIO cards have no shift lock circuit; they rely on the keyboard, either a standard PET
+keyboard or one with a built-in shift lock circuit, such as the UPet keyboards from version 3.
 
 === Tape
 
-Tape port 1 works as on the PET. The CBMIO board has no second tape port. On the Ulti-PET it provides 9V motor power for a real
-datasette; on the Micro-PET it has 5V only. Tape port 2 is a TTL-level header and is
+Tape port 1 works as on the PET. The CBMIO board has no second tape port. Only the Ulti-PET provides 9V motor power for a real
+datasette; the Micro-PET and the PETIO and CBMIO cards have 5V only. Tape port 2 is a TTL-level header and is
 normally used for IEEE488 device mode. With the I/O extension driver loaded, tape 2 moves
 from device 2 to device 17.
 

@@ -3,13 +3,14 @@
 // Source: fpga/README.md (System Control Ports, 8296 control port)
 
 The FPGA's system control registers sit at the start of the PET I/O area. Unused bits
-must be written as 0.
+must be written as 0. Registers $e801–$e807 are those of register bank `$ff` (see
+<<reg-e800>>).
 
 [cols="1,1,3",options="header"]
 |===
 | Address | Decimal | Register
 
-| $e800 | 59392 | <<reg-e800,Register bank select>>
+| $e800 | 59392 | <<reg-e800,Register bank select and hardware detection>>
 | $e801 | 59393 | <<reg-e801,Memory map control>>
 | $e802 | 59394 | <<reg-e802,Low 32k bank>>
 | $e803 | 59395 | <<reg-e803,Speed control>>
@@ -21,16 +22,114 @@ must be written as 0.
 |===
 
 [[reg-e800]]
-=== $e800 (59392) Register bank select
+=== $e800 (59392) Register bank select and hardware detection
 
-Selects the register bank used at $e800–$e80f. This follows the
-https://github.com/DLehenbauer/cbm-pet-extensions[CBM PET Extensions] proposal by Daniel
-Lehenbauer. Currently only one bank is supported:
+$e800 selects which register bank appears at $e801–$e80f. This follows the
+https://github.com/DLehenbauer/cbm-pet-extensions/blob/main/docs/core-standard.md[Standard
+for CBM/PET Memory-Mapped Extensions] by Daniel Lehenbauer, which lets software detect and
+identify extension hardware in a way that works across different PET replacement boards.
 
-* `$ff`: the Micro-/Ulti-PET registers described in this chapter.
+IMPORTANT: The detection scheme described in this section is the *goal* for the FPGA
+configurations of this family; it is not implemented yet. Currently only bank `$ff`, with
+the registers described in this chapter, is available.
 
-// Note: fpga/VIDEO.md still describes $e800 as a "video control" register of the Micro-PET
-// (40/80 columns, screen mirror, video enable). Those functions are now in $e807.
+==== Register banks
+
+[cols="1,5",options="header"]
+|===
+| Bank | Contents
+
+| `$00` | Discovery and identification (standard), see below
+| `$e8` | Open bus: reads from $e800–$e80f return `$e8`, writes to $e801–$e80f are ignored. Selected after power-on reset, so the extensions are invisible to existing software until a program selects another bank
+| `$ff` | Micro-/Ulti-PET private registers: memory map, speed, bus and video windows, as described in the rest of this chapter
+|===
+
+Standard banks are allocated from `$00` upwards, private, board-specific banks from `$ff`
+downwards.
+
+NOTE: Because the standard selects bank `$e8` at reset, software, including the boot code,
+must write `$ff` to $e800 before it uses the Micro-/Ulti-PET registers at $e801–$e807.
+
+==== Detecting the extensions
+
+[source]
+----
+        LDA #$E8
+        STA $E800       ; select bank $E8 (open bus)
+        LDA $E801
+        CMP #$E8        ; open bus returns $E8
+        BNE not_present
+        LDA #$00
+        STA $E800       ; select bank $00
+        LDA $E801       ; FORMAT
+        CMP #$E2        ; signature of bank $00
+        BNE not_present
+        ...             ; read the hardware ID from $E802-$E805
+----
+
+==== Bank $00: identification registers
+
+[cols="1,1,5",options="header"]
+|===
+| Address | Name | Contents
+
+| $e801 | FORMAT | Always `$e2`
+| $e802 | HWID_L | Hardware ID, low byte: board family and FPGA generation, see below
+| $e803 | HWID_H | Hardware ID, high byte: always `$af` for this family
+| $e804 | HW_MAJOR | Board version: major version in the high nibble, minor version in the low nibble, e.g. `$14` for 1.4, `$30` for 3.0
+| $e805 | HW_MINOR | Feature level, see below
+| $e806–$e80e | CAP | Capability bits for standard banks; none are defined yet
+| $e80f | STR_BANK | First private bank holding a printable identification string, or `$00` for none
+|===
+
+*HWID_L* consists of two nibbles:
+
+[cols="1,5",options="header"]
+|===
+| High nibble | Board family
+
+| `$0x` | Micro-PET
+| `$1x` | Ultra-CPU
+| `$2x` | Ulti-PET. Also used by an Ultra-CPU when it runs the same FPGA setup as the Ulti-PET (for example ShellUltra)
+|===
+
+[cols="1,5",options="header"]
+|===
+| Low nibble | Hardware generation
+
+| `0` | CPLD. For completeness only: the CPLD is too small to implement this scheme, so this value will not appear in practice
+| `1` | Spartan 6 XC6SLX9, as on most boards
+| `2` | Spartan 6 XC6SLX25, as on the Ultra-CPU 3
+|===
+
+*HW_MINOR* gives the feature level:
+
+[cols="1,5",options="header"]
+|===
+| Value | Features
+
+| `$00` | Black-and-white video, CPLD level
+| `$01` | Colour, with VGA video output
+| `$02` | HDMI video output
+| `$03` | HDMI and additional RAM (Ultra-CPU 3.0; the additional RAM is not used yet)
+|===
+
+Examples:
+
+[cols="2,1,1,1",options="header"]
+|===
+| Board | HWID ($e803/$e802) | HW_MAJOR | HW_MINOR
+
+| Micro-PET 3.1A | `$af01` | `$31` | `$01`
+| Ulti-PET 1.3A | `$af21` | `$13` | `$01`
+| Ultra-CPU 2.2A | `$af11` | `$22` | `$02`
+| Ultra-CPU 3.0A | `$af12` | `$30` | `$03`
+|===
+
+// Note: the standard defines HW_MAJOR/HW_MINOR as a software compatibility version
+// (incremented on breaking / compatible changes). This family uses them as board version
+// and feature level instead, as described above.
+// TODO: the printable ID string (STR_BANK) - which private bank, and what text.
 
 [[reg-e801]]
 === $e801 (59393) Memory map control
@@ -152,7 +251,9 @@ The 2k colour window $8800–$8fff moves along with it, to $08c000, $08c800, ...
 respectively.
 
 *Character only, 8296 mode* ($e807 bit 3 = 1): the colour window is switched off and the
-full 4k at $8000–$8fff shows character memory. Only bits 1 and 2 are used.
+full 4k at $8000–$8fff shows character memory. Bits 0–2 still select the start in 2k steps:
+$8000–$87ff shows the selected block, $8800–$8fff the next one (after $08b800 it wraps around
+to $088000).
 
 This lets you keep several screens in video RAM and switch between them instantly.
 
