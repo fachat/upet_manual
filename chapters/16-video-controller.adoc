@@ -60,17 +60,17 @@ The "Like" column says which original chip the register roughly follows.
 |===
 | Reg | Name | Like | Function
 
-| r1 | HDISP | CRTC | Characters displayed per row. In PET compatibility mode (r32 bit 7) always counted for 40 columns, even in 80-column mode
+| r1 | HDISP | CRTC | Characters displayed per row. In PET compatibility mode (r32 bit 7) always counted for 40 columns, even in 80-column mode. Switching between 40 and 80 columns with r8 bit 7 keeps the width of the display window: outside compatibility mode, a 40 written in 40-column mode reads back as 80 after the switch
 | r5 | HDISP_MM | | Same as r1, for memory-mapped access
 | r6 | VDISP | CRTC | Character rows displayed
 | r8 | MODE | |
-Bits 1–0: `0x` normal, `10` interlace (every line shown twice, i.e. r9 is effectively doubled), `11` double vertical resolution. +
+Bits 1–0: `00` normal (every second raster line stays dark, including border and sprites), `10` interlace (every line shown twice, i.e. r9 is effectively doubled), `11` double vertical resolution, `01` as `11`, but with every second raster line dark. +
 Bit 4: with TV timing, use PET monitor sync. +
 Bit 5: TV timing (interlaced, half pixel clock). +
 Bit 6: 720x480p60 instead of 720x576p50. +
 Bit 7: 80 columns (doubles the pixel clock). +
 In PET compatibility mode, bits 4–7 are not changed by writes.
-| r9 | CHEIGHT | CRTC | Bits 3–0: scan lines per character − 1. In compatibility mode also sets the vertical position (r39)
+| r9 | CHEIGHT | CRTC | Bits 3–0: scan lines per character − 1. In compatibility mode also sets the vertical position (r39): to 80 for values 0–7, to 60 from 8; values above 8 are limited to 8
 | r10 | CRSR_STRT | CRTC | Bits 4–0: first scan line of the reverse cursor (0 = top). Bits 6–5: `00` solid, `01` off, `10` blink at 1/16 of the frame rate, `11` at 1/32
 | r11 | CRSR_END | CRTC | Last cursor scan line + 1
 | r12 | MEM_STRT_H | CRTC | Start of screen (or bitmap) memory, high byte. In compatibility mode A15 is inverted. With r40 bit 0 set, accesses the alternate address
@@ -81,14 +81,14 @@ In PET compatibility mode, bits 4–7 are not changed by writes.
 | r21 | ATT_STRT_L | VDC | Start of attribute memory, low byte (alternate with r40 bit 0)
 | r22 | CHR_HDISP | | Bits 3–0: pixels displayed per character (unlike the VDC; the character width is fixed at 8)
 | r23 | CHR_VDISP | VDC | Displayed scan lines per character − 1
-| r24 | VSCRL | VDC/VIC-II | Bits 3–0: scroll the screen up by this many scan lines. Bit 4 (RSEL): extend the top and bottom border 4 lines into the display (8 if r9 > 7). Bit 5: character blink rate, 0 = 1/16, 1 = 1/32 of the frame rate. Bit 6: reverse screen (swap foreground and background)
-| r25 | HSCRL | VDC/VIC-II | Bits 3–0: shift the output right by this many pixels. Bit 4 (CSEL): extend left and right border by 8 pixels
+| r24 | VSCRL | VDC/VIC-II | Bits 3–0: scroll the screen up by this many scan lines. Bit 4 (RSEL): extend the top and bottom border by one character row each (r9 + 1 scan lines) into the display, independent of the scroll value. Bit 5: character blink rate, 0 = 1/16, 1 = 1/32 of the frame rate. Bit 6: reverse screen (swap foreground and background)
+| r25 | HSCRL | VDC/VIC-II | Bits 2–0: shift the output right by this many pixels. Bit 4 (CSEL): extend left and right border by 8 pixels
 | r26 | FGBG_COLS | VDC | Bits 3–0: background colour. Bits 7–4: foreground colour (not used in the full-colour modes)
 | r27 | ROW_INC | VDC | Added to the memory address after each character row
 | r28 | CSET_STRT_H | VDC | Bits 7–5: character generator address A13–A15 (8k steps in the video bank)
 | r29 | ULINE | VDC | Underline scan line
 | r30 | RLINE_L | | Read: raster line, bits 0–7. Write: raster match value, bits 0–7
-| r31 | RLINE_H | | Read: raster line, bits 8–9. Write: raster match value, bits 8–9
+| r31 | RLINE_H | | Read: raster line, bits 8–9. Write: raster match value, bits 8–9. See <<raster-split>> for bit 0 of the match value
 | r32 | CTRL | |
 Bit 0: attribute memory enable (VDC). +
 Bit 1: bitmap (hires) mode. +
@@ -102,8 +102,8 @@ Bit 7: PET / Micro-PET compatibility (affects r1, r8, r9, r12, r14, r39)
 | r35 | IRQ_CTRL | VIC-II | Interrupt enable. Bit 0: raster match. Bit 1: sprite–bitmap collision. Bit 2: sprite–sprite collision. Bit 3: sprite–border collision
 | r36 | IRQ_STAT | VIC-II | Interrupt status, same bits as r35; bit 7 = an interrupt occurred. Clear a bit by writing 1 to it
 | r37 | SYNC | | Bit 5: vertical sync. Bit 6: horizontal sync
-| r38 | HPOS | | Horizontal position of the display window, in characters (replaces CRTC r2). Bits 0–6, default 8
-| r39 | VPOS | | Vertical position of the display window, in raster lines (replaces CRTC r7). Default 80, which centres 25 rows of 8 lines. Set automatically when r9 is written in compatibility mode
+| r38 | HPOS | | Horizontal position of the display window, in characters (replaces CRTC r2). Bits 0–6, default 9, which centres 80 columns
+| r39 | VPOS | | Vertical position of the display window, in raster lines (replaces CRTC r7). The window starts at raster line r39 + 1. Default 80: 25 rows of 8 lines are about centred at 60 Hz (37 lines above, 43 below), but in the upper part of the screen at 50 Hz (63 lines above, 113 below). Set automatically when r9 is written in compatibility mode
 | r40 | ALT1 | | Alternate register control I, see <<raster-split>>
 | r41 | ALT2 | | Alternate register control II, see <<raster-split>>
 | r42 | SPRT_BASE | | Page in the video bank whose top bytes hold the sprite pointers (8 bytes, or 16 in 16-sprite builds). Bits 7–6 are also sprite data address bits 15–14. Reset value $97, i.e. pointers at $87f8–$87ff
@@ -114,9 +114,6 @@ Bit 7: PET / Micro-PET compatibility (affects r1, r8, r9, r12, r14, r39)
 | r47 | SPRT_MCOL2 | VIC-II | Sprite multicolour 1
 | r63 | REGWIN_SEL | | Selects what r64–r95 show, see <<regwin>>. Reset value 0
 |===
-
-// TODO(verify): VIDEO.md says r9 in compatibility mode sets the vertical position "(r45)";
-// r45 is the sprite-data collision register, so r39 (VPOS) is assumed here.
 
 [[regwin]]
 ==== The register window r64–r95
@@ -270,7 +267,7 @@ a| Control:
 * bit 3: multicolour
 * bit 4: priority; when set, the screen content is drawn over the sprite
 * bit 5: show the sprite over the border
-* bit 6: fine coordinates (single VGA pixels and lines)
+* bit 6: fine coordinates (single VGA pixels and lines), and sprite pixels one VGA pixel wide instead of two
 * bit 7: use the alternate palette
 |===
 
@@ -279,7 +276,16 @@ With r63 = 6, r64–r71 (r64–r79 in 16-sprite builds) hold the sprite colours.
 *Coordinates.* In 40-column mode, X counts in steps of two VGA pixels; in 80-column mode,
 single pixels. In 25-row modes each display line is two VGA lines, so Y counts in steps of
 two lines; in double resolution (r8 bits 1–0 = `11`), single lines. Control bit 6 gives
-single-pixel coordinates in all modes.
+single-pixel coordinates in all modes. The mode at the time of the write counts: changing it
+afterwards does not move the sprite, but its coordinates read back differently.
+
+In VGA pixels, with the first visible pixel being 0, a sprite is displayed from X − 39 on
+(X − 40 with control bit 6), and the display window from r38 × 8 − 33 on. Bit 0 of X only has
+an effect with control bit 6 set. Vertically, a sprite starts at raster line Y + 2, and the
+display window at raster line r39 + 1. Bit 0 of Y is ignored; bit 0 of r39 is used instead.
+
+*Size.* A sprite pixel is two VGA pixels wide (one with control bit 6) and always two raster
+lines high, in all 40/80-column and resolution modes. The expand bits double this.
 
 *Sprite data.* As on the VIC-II, the controller first reads a pointer for each sprite, then
 the sprite data. The pointers are the top 8 (or 16) bytes of the page given in r42. Each
@@ -312,6 +318,11 @@ palette (r63 = 0: r64–r79 and r80–r95). The default colours are those of the
 
 r30/r31 set the raster line for a match. With r35 bit 0 set, a match raises an interrupt;
 r36 shows and clears it.
+
+The raster counter starts above the visible area: the first visible line is 18 (of 625) at
+50 Hz, and 44 (of 525) at 60 Hz. Without interlace (r8 bit 1 = 0), bit 0 of the match value is
+ignored, and the match is at the odd line of the pair: both 80 and 81 match at line 81. With
+interlace, the match is at the exact line. With TV timing, bit 0 is ignored too.
 
 At the raster match, Viccy-II can also switch to a second set of values without any CPU
 help, for example to show bitmap graphics in the top half and text in the bottom half:
@@ -353,7 +364,7 @@ POKE 59520+40,2+32              : REM ALT BITMAP, SWITCH MODES AT MATCH
 [source,basic]
 ----
 POKE 59520,1: POKE 59521,HD   : REM R1: CHARACTERS PER LINE
-POKE 59520,38: POKE 59521,HP  : REM R38: HORIZONTAL POSITION (DEFAULT 8)
+POKE 59520,38: POKE 59521,HP  : REM R38: HORIZONTAL POSITION (DEFAULT 9)
 POKE 59520,6: POKE 59521,VD   : REM R6: ROWS
 POKE 59520,39: POKE 59521,VP  : REM R39: VERTICAL POSITION
 POKE 59520,8: POKE 59521,2    : REM R8: INTERLACE

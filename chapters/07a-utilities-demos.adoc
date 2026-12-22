@@ -1,0 +1,97 @@
+== Utility Programs and Demos
+
+// Source: upet_family/software (demos/ and utilities/)
+
+The `software` repository contains demos that show what the machine can do, and utilities
+for maintaining and exploring it. They are built with `make` in the `demos`, `utilities` and
+`cbm-burnin-tests` folders. Copy the program files to your SD card or a disk, then load and run them as usual.
+Some of them need a particular screen width, as noted in the tables below.
+
+[source,basic]
+----
+LOAD "UPDEMO",8
+RUN
+----
+
+=== Demos
+
+[cols="1,4",options="header"]
+|===
+| Program | Purpose
+
+| `updemo`
+| Shows the graphics features of the system one after the other: borders and raster line
+  interrupts, the VDC-compatible attribute mode with blink and underline, the Colour-PET
+  colour mode, multicolour mode, interlace, the hardware cursor, horizontal width and
+  position, horizontal and vertical smooth scrolling, variable character height, switching
+  between 40 and 80 columns, 50-row modes, redefinable character sets, and the bitmap
+  (hires) modes.
++
+Start it in an 80-column mode, i.e. with kbd:[8] or kbd:[6] in the boot menu.
+
+| `rtcclock`
+| Shows the date and time from the real-time clock chip as a large display, in 40 or 80
+  columns, and lets you set them.
+|===
+
+=== Utilities
+
+[cols="1,4",options="header"]
+|===
+| Program | Purpose
+
+| `flashrom`
+| Writes a new ROM image into the boot flash chip. It asks for the file name, with
+  `SPIIMG` as default, and whether to verify the flash after writing. While writing it shows
+  a `*` for each 4k sector, and at the end the checksum of the image.
+
+| `flashmon`
+| A small monitor for the flash chip: reads a 256-byte block from the flash into a buffer,
+  shows and changes the buffer, and writes it back to the flash.
+
+| `optmenu`
+| Shows and changes the boot options from a running program, with the same settings screen
+  as in the boot menu (see <<settings-screen>>). Settings saved with kbd:[S] are used from
+  the next reset.
++
+Start it in 40 columns, i.e. with kbd:[4] in the boot menu.
+
+| `geoex`
+| The *geometry explorer*: changes Viccy-II registers, such as the screen position, the
+  number of characters and rows, the character height and the scroll registers, and shows
+  the effect on the video output immediately. Useful for finding the right values for your
+  own programs and for your monitor. It loads its helper `geoexutil` from device 8, so keep
+  both files on the same disk.
+
+| `spritex`
+| The *sprite explorer*: changes the sprite registers, such as position, size, colours and
+  priority, and shows the effect on the screen.
+
+| `pet_burnin`
+| The hardware check program: runs the same burn-in tests as kbd:[H] in the boot menu (see
+  <<hw-diagnostics>>), but from a running system. It detects the PET model it runs on (4032,
+  8032, 8096/8296) and tests memory, ROMs, video, I/O and timers, plus the Micro-/Ulti-PET
+  extensions: the low 32k mapping of fast and video RAM, video mapping, ROM write protection,
+  speed, the RTC, the bank 0 lock and the memory banks. It is found in the `cbm-burnin-tests`
+  folder of the `software` repository.
+|===
+
+[[flashmon-commands]]
+==== flashmon commands
+
+[cols="2,4",options="header"]
+|===
+| Command | Function
+
+| `R 01234567` | Read the block at the given flash address into the buffer, and show its first 64 bytes
+| `M [000]` | Show the buffer, optionally from the given offset
+| `W 01234567` | Write the buffer to the flash block at the given address
+| `: 000 01 [02 ...]` | Change bytes in the buffer, starting at the given offset
+|===
+
+WARNING: `flashrom` and `flashmon` overwrite the boot flash. If the new image is wrong, or
+writing is interrupted, for example by a power loss, the machine may no longer start, and
+the flash then has to be reprogrammed with an external programmer (see
+<<_programming_the_flash_roms>>). Make sure the image file matches your board, and let
+`flashrom` verify the result.
+

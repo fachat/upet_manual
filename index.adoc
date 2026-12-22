@@ -27,6 +27,8 @@ include::chapters/06-usb-serial-network.adoc[]
 
 include::chapters/07-emulator.adoc[]
 
+include::chapters/07a-utilities-demos.adoc[]
+
 = Part II: Programming
 
 include::chapters/08-memory-banking.adoc[]
