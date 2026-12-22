@@ -67,7 +67,8 @@ Today the family consists of these boards:
 
 * *Micro-PET*: the compact PET clone on a single 100x190 mm board. It has all the standard
   PET I/O (IEEE488, keyboard, user port, tape with 5V only), plus USB, SD card, network,
-  real-time clock and DAC audio, all through the FPGA.
+  real-time clock and DAC audio, all through the FPGA. (The DAC audio came with the
+  FPGA-based Micro-PET 3.0B; the earlier CPLD-based Micro-PETs do not have it.)
 * *Ultra-CPU*: the FPGA-based core with CPU, RAM, video and the SPI devices on a CS/A bus
   card, without any PET I/O. It needs a bus board, such as the Ultra-Bus, and gets its PET
   I/O from CS/A cards:
@@ -101,7 +102,7 @@ The Ultra-CPU always needs a bus board such as the Ultra-Bus.
 | Boot from SPI flash, five PET models (BASIC 1, 2, 4/40, 4/80, 8296) | ✓ | ✓ | ✓ | ✓
 | Viccy-II video, VGA, 16 of 64 colours, Colour-PET, bitmaps, sprites | ✓ | ✓ | ✓ | ✓
 | HDMI output | – | – | ✓ ^2^ | ✓ ^2^
-| DAC audio with DMA | ✓ | ✓ | ✓ | ✓
+| DAC audio with DMA ^8^ | ✓ | ✓ | ✓ | ✓
 | USB host (keyboard, mouse) | ✓ | ✓ | ✓ | ✓
 | SD card | ✓ | ✓ | ✓ | ✓
 | Network port (Ethernet or WiFi breakout) | ✓ | ✓ | ✓ | ✓
@@ -134,7 +135,9 @@ The Ultra-CPU always needs a bus board such as the Ultra-Bus.
 ^5^ Supported by the hardware; the FPGA configuration for device mode is not finished yet. +
 ^6^ From CBMIO 1.1A; version 1.0 had no joystick ports. +
 ^7^ PETIO and CBMIO rely on the keyboard for shift lock: a standard PET keyboard, or a keyboard
-with a built-in shift lock circuit, such as the UPet keyboards from version 3.
+with a built-in shift lock circuit, such as the UPet keyboards from version 3. +
+^8^ Only on the FPGA-based boards: Micro-PET from 3.0B, Ultra-CPU from 1.3B. The
+CPLD-based boards (Micro-PET 1.x and 2.x, Ultra-CPU up to 1.2B) have no DAC.
 
 === How to read this manual
 

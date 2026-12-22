@@ -24,9 +24,9 @@ and <<_peripheral_chips_and_interfaces>>.
 | $e818–$e81f | 59416–59423 | UART 1 | RS232 (16550 compatible)
 | $e820–$e823 | 59424–59427 | PIA 2 | IEEE488 data
 | $e828–$e82f | 59432–59439 | UART 2 | TTL serial / UEXT
-| $e830–$e832 | 59440–59442 | DAC DMA address | 19-bit start address
+| $e830–$e832 | 59440–59442 | DAC DMA address | 19-bit start address (DAC registers: FPGA-based boards only, not on the CPLD-based Micro-PET 1.x/2.x and Ultra-CPU 1.x)
 | $e833–$e835 | 59443–59445 | DAC DMA length | 19-bit block length
-| $e836–$e837 | 59446–59447 | DAC DMA rate | In 1/64 of the main clock
+| $e836–$e837 | 59446–59447 | DAC DMA rate | 12 bits; sample rate ≈ 843750 Hz / rate
 | $e83c | 59452 | DAC channel 0 | Direct sample output
 | $e83d | 59453 | DAC channel 1 | Direct sample output
 | $e83e | 59454 | DAC status | Active, interrupt, buffer level

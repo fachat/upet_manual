@@ -19,6 +19,9 @@ clock; each CPU cycle takes at least one memory clock cycle.
 * Accesses to the CS/A bus and to the PET I/O chips at $e8xx (other than the registers in
   the FPGA itself) always run in sync with the 1 MHz bus clock. The VIA and PIA timers count
   at 1 MHz, whatever the CPU speed.
+* The VIA is emulated cycle by cycle on the 1 MHz bus clock, after the FPGA VIA of the CS/A
+  PETIO board (`cbmio/petio/via6522.vhd`): timers, shift register, port latches, handshakes and
+  interrupt flags behave as on that board, and the emulator passes the `pet_viapia_tests`.
 
 The PET screen interrupt (VSYNC on PIA 1 CB1) follows the video mode, as on the hardware:
 50 Hz in the default 720x576 mode (20 ms per frame), 60 Hz when the video controller is
@@ -38,6 +41,16 @@ screen interrupt
 comes every 16.77 ms (640x480 at 60 Hz, with 800 x 524 dots at 25 MHz), which is 17466⅔ bus
 clock cycles.
 
+=== Keyboard in the boot menu
+
+In the boot menu, the alternate settings are selected with Shift and a digit (e.g. Shift-8).
+The emulator otherwise types the characters of the host keyboard layout, where Shift-8 is
+"(" or "*". While the boot menu runs (the CPU is in native mode), Shift with a digit key is
+therefore sent as PET left Shift plus that digit, for any host layout (the boot menu takes the
+right Shift key as a hint for another keyboard type). On the terminal (curses)
+input, where only characters arrive, the shifted digits of the US and German layouts for the
+menu options 1, 2, 4, 6 and 8 are mapped this way.
+
 === Hardware options
 
 The `-H` (`--hardware`) option of `xupet` selects hardware details to simulate. It takes a
@@ -50,6 +63,7 @@ comma separated list; prefix an entry with `-` to switch it off again (`+` switc
 | `UART1`, `UART2` | Simulate the two serial ports
 | `LOW32KFONLY` | Simulate an older FPGA, where the low 32k bank register $e802 only uses bits 0–3 and can only map the 16 pages of fast RAM. Without it, the emulator uses the wide mapping: $00–$0f fast RAM, $10–$1f video RAM, $20–$3f CS/A bus (see <<reg-e802>>)
 | `CPLD` | Simulate the original CPLD Micro-PET: the video control register is at $e800 (with the CPLD bit layout) instead of $e807, there is no colour RAM, the $8xxx window is always 4k, in one of four 4k blocks ($e805 bit 0 swaps its two 2k halves), and only the CRTC registers R9 and R12 work, with 640x480 at 60 Hz. The low 32k bank register works as with `LOW32KFONLY`. The control registers $e800–$e807 are write-only, as on the CPLD, and read as 0
+| `VIAPIATESTS` | Wire the userport test fixture of the VIA/PIA test programs (`pet_viapia_tests`): userport pins C–D (PA0–PA1), E–F (PA2–PA3), J–K (PA5–PA6), H–7 (PA4–PB3), L–M (PA7–CB2), 5–6 (PIA 1 PA7, DIAG – CB1), and B–11 (CA1–CA2). A pin that is not driven is pulled up; where two outputs drive the same wire, low wins
 | `RTC=yyyymmdd-hhmm` | Start time of the real time clock
 |===
 
@@ -78,3 +92,18 @@ xupet -H UART1,LOW32KFONLY
   with `-H CPLD`, but pass on the real machine.
 * Wait states for accesses to video RAM while the video controller reads it are not emulated
   (see <<_timing>>).
+
+=== Running the VIA/PIA tests
+
+The test programs of `pet_viapia_tests` can be run headless with the test runner in `emu/src`
+(`make -f test_burnin.mk test_burnin`). From `emu/roms/upet`, for example:
+
+----
+../../src/test_burnin -d . -R spi.rom -H VIAPIATESTS -8 0=path/to/pet_viapia_tests/upetref \
+    -k 8 -K "run|" -p 2000000 -D 200000 path/to/build/04-via-test1 9000000 90000000 0
+----
+
+This boots BASIC 4 (`-k 8`), loads the program after 9M cycles (start address 0: load only),
+types `run` and RETURN (`-K`, `|` is RETURN), presses SPACE every 2M cycles for the prompts
+between test groups (`-p`), and prints the screen every 200k cycles when it has changed (`-D`).
+The reference files are read from the `upetref` directory as drive 8.

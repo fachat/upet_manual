@@ -100,16 +100,16 @@ The table lists the major steps in the development of the family, newest first.
 | 2022
 | Ultra-CPU 1.x
 | First Ultra-CPU, a CS/A CPU card with a Xilinx XC95288XL CPLD. Version 1.2B (July 2023)
-  was the last CPLD-based release.
+  was the last CPLD-based release. The CPLD versions have no DAC audio.
 
 | Feb 2022
 | Micro-PET 2.1A
 | Additional 512k of fast RAM next to the 512k of video RAM (first 2.x boards from May
-  2021).
+  2021). Still CPLD-based, without DAC audio.
 
 | Dec 2020 – Jan 2021
 | Micro-PET 1.x (up to 1.1B)
 | Test board for a CPLD-based PET replica with a Xilinx XC95288XL CPLD, black-and-white
   composite video output and 512k of (video) RAM only. Also the test bed for the SPI-based
-  boot procedure. Based on the CS/A PETIO board and previous CS/A designs.
+  boot procedure. Based on the CS/A PETIO board and previous CS/A designs. No DAC audio.
 |===

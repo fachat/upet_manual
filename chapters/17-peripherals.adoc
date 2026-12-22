@@ -21,7 +21,7 @@ controller in <<_the_video_controller>>.
 | $e818–$e81f | bus | UART 1, RS232 | Ulti-PET, IEC/UART card, CBMIO
 | $e820–$e823 | bus | PIA 2 (IEEE488 data) | Micro-PET, Ulti-PET, PETIO card, CBMIO
 | $e828–$e82f | bus | UART 2, TTL serial / UEXT | Ulti-PET, IEC/UART card, CBMIO
-| $e830–$e83f | FPGA | DAC audio with DMA | all
+| $e830–$e83f | FPGA | DAC audio with DMA | all FPGA-based boards (not the CPLD-based Micro-PET 1.x/2.x and Ultra-CPU 1.x)
 | $e840–$e84f | bus | VIA 1 (user port, tape, IEEE488, character set) | Micro-PET, Ulti-PET, PETIO card, CBMIO
 | $e850–$e85f | bus | VIA 2 (fast serial IEC, 5V SPI) | Ulti-PET, IEC/UART card, CBMIO
 | $e860–$e87f | bus | SID 1 | Ulti-PET, DUALSID card
@@ -108,6 +108,10 @@ POKE 59400,8
 
 ==== DAC with DMA
 
+The DAC is available on all FPGA-based boards: the Micro-PET from 3.0B, the Ulti-PET, and
+the Ultra-CPU from 1.3B. The CPLD-based boards (Micro-PET 1.x and 2.x, Ultra-CPU up to
+1.2B) have no DAC.
+
 The DAC is an MCP4802 with two 8-bit channels, connected to the FPGA by its own SPI lines,
 so it works independently of the other SPI devices. You can write samples directly, or let
 the DMA engine read them from video RAM. The DMA engine has a 16-byte buffer that it fills
@@ -124,15 +128,15 @@ a constant rate, to keep jitter low.
 | $e833 | 59443 | DMA block length, bits 7–0
 | $e834 | 59444 | DMA block length, bits 15–8
 | $e835 | 59445 | DMA block length, bits 18–16
-| $e836 | 59446 | DMA rate, bits 7–0, counted in 1/64 of the main clock
-| $e837 | 59447 | DMA rate, bits 17–8
-| $e83c | 59452 | Channel 0. Write: send a byte to the DAC (not while DMA is active). Read: last byte sent
+| $e836 | 59446 | DMA rate, bits 7–0: sample period in units of 64 main clock cycles (see below)
+| $e837 | 59447 | DMA rate, bits 11–8
+| $e83c | 59452 | Channel 0. Write: send a byte to the DAC (not while DMA is active; wait until status bit 7 is clear before the next write). Read: last byte sent
 | $e83d | 59453 | Channel 1. As channel 0
 | $e83e | 59454 a|
 Status (read only):
 
-* bit 7: DMA active
-* bit 6: interrupt active
+* bit 7: busy: DMA active, or a byte still being sent to the DAC
+* bit 6: interrupt active (cleared by writing the control register)
 * bit 5: all bytes fetched, buffer still being sent
 * bits 3–0: number of bytes in the buffer
 | $e83f | 59455 a|
@@ -144,6 +148,24 @@ Control:
 * bit 1: loop: restart from the beginning at the end of the block
 * bit 0: start the DMA; reset to 0 when the DMA ends
 |===
+
+*Sample rate.* The DMA sends one sample (one byte, or one byte per channel in stereo)
+every (16 × rate + 1) × 4 cycles of the 54 MHz main clock, so the sample rate is about
+843750 Hz / rate:
+
+[cols="1,1",options="header"]
+|===
+| Rate | Sample rate
+
+| 19 | 44408 Hz
+| 38 | 22204 Hz
+| 53 | 15919 Hz
+| 105 | 8036 Hz
+| 1000 | 844 Hz
+|===
+
+The rate register has 12 bits. Use at least 3 for mono and at least 6 for stereo or dual
+mono; with smaller values the next sample cuts off the transfer to the DAC.
 
 *Data format.* Unsigned 8-bit samples. With the current schematics the output is linear
 between about 10 and 220. To convert a sound file with sox:
@@ -162,7 +184,10 @@ sox input.wav -t raw -r 8000 -b 8 -e unsigned-integer output.raw
 
 *Interrupt.* The interrupt fires when the last byte of the block has been read into the
 16-byte buffer, so the interrupt routine has time to set up the next block and restart the
-DMA without a gap.
+DMA without a gap. Writing the control register with bit 0 set restarts the DMA and also
+clears the interrupt; it fires once per block. If the buffer runs empty before the last
+byte has been fetched, the output pauses until new data arrives; the DMA only ends when the
+buffer is empty after the last byte.
 
 To restart a DMA block with the same settings:
 
