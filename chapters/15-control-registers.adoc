@@ -122,7 +122,7 @@ Examples:
 
 | Micro-PET 3.1A | `$af01` | `$31` | `$01`
 | Ulti-PET 1.3A | `$af21` | `$13` | `$01`
-| Ultra-CPU 2.2A | `$af11` | `$22` | `$02`
+| Ulti-PET 1.3A with HDMI adapter | `$af21` | `$13` | `$02`
 | Ultra-CPU 3.0A | `$af12` | `$30` | `$03`
 |===
 

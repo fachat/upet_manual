@@ -1,11 +1,164 @@
 == Setting Up
 
-// TODO: the C64 User's Guide chapter 1 equivalent - what to connect, in which order.
+This chapter describes what you need to connect to get your machine running, and in which
+order. It assumes you have an assembled board with both flash chips programmed (see Part IV,
+<<_programming_the_flash_roms>>).
 
 === What you need
-=== Power (USB-C)
-=== Video (VGA)
-=== Keyboards: PET N-type, PET B-type, C64, USB
+
+* The *board*: a Micro-PET, an Ulti-PET, or an Ultra-CPU with an Ultra-Bus and a PETIO or
+  CBMIO card.
+* A *5V power supply*, with a USB-C or barrel plug depending on the board revision (see
+  <<setup-power>>).
+* A *monitor* with VGA (or HDMI) input that supports 720x576 at 50 Hz and 720x480 at 60 Hz (see
+  <<setup-video>>).
+* A *keyboard* (see <<setup-keyboard>>).
+* *Mass storage*: an SD card, or an IEEE488 disk drive or drive emulator (see
+  <<setup-storage>>). You can start the machine without either and use it like a PET with
+  just BASIC, but you will not be able to save your programs.
+* Optionally, *speakers* or an amplifier (see <<setup-audio>>), and a *case* (see
+  <<setup-case>>).
+
+[[setup-power]]
+=== Power
+
+All boards run from a single 5V supply. The Ulti-PET needs less than 1 A.
+
+[cols="2,3",options="header"]
+|===
+| Board | Power connector
+
+| Micro-PET 3.1A, Ulti-PET 1.3A, Ultra-Bus 2.1A | USB-C
+| Earlier revisions | 5V barrel connector, centre positive
+| Ultra-CPU | Powered through the bus, from the bus board (Ultra-Bus)
+|===
+
+On the Ulti-PET, the USB-C connector can also provide a USB-to-serial connection: a jumper
+connects the second UART to the USB-to-serial converter, so you can use the machine from a
+terminal program on another computer (see <<serial-boot>>).
+
+The Ultra-Bus 2.1A has USB PD power management and generates −5V, +12V and −12V itself, for
+expansion cards that need them.
+
+// TODO: current rating for the other boards.
+
+Connect the power supply last, after everything else is connected.
+
+[[setup-video]]
+=== Video
+
+The current boards have a *VGA* output (15-pin D-sub). The picture is always sent with one
+of two fixed video timings, whatever the PET model or screen mode:
+
+* 720x576 at 50 Hz, the default, and
+* 720x480 at 60 Hz.
+
+Your monitor must support both. Check its specifications before you buy or connect one: not
+every monitor accepts the 50 Hz mode or these resolutions.
+
+All future models will have an *HDMI* output instead, as the Ultra-CPU 3.0 already has. The
+Ulti-PET 1.3A can also output HDMI, with an HDMI adapter board and the matching FPGA
+configuration (bitstream) in its configuration flash.
+
+The HDMI output uses the same two video modes, 720x576 at 50 Hz and 720x480 at 60 Hz, and does
+not rescale the picture to other resolutions. So with HDMI, too, your monitor or TV must
+support both modes.
+
+[[setup-keyboard]]
+=== Keyboards
+
+You can connect several kinds of keyboards:
+
+* an original *PET keyboard*, either the N-type ("graphics") keyboard of most 40-column
+  models, or the B-type ("business") keyboard of the 80-column models, or a replacement
+  for one of them,
+* a *C64 keyboard*,
+* a *USB keyboard* (experimental, BASIC 4 only),
+* the *UPet keyboard*, see below.
+
+The boot menu recognises the keyboard type from the key you press to start the machine, and
+loads the matching editor ROM. Not every keyboard works with every PET model, though: for
+example, BASIC 1 and 2 can only be started with an N-type keyboard. Check
+<<_which_keyboard_you_can_use>> for the details before you choose a keyboard.
+
+*The UPet keyboard.* The newest versions of the Ulti-PET, the PETIO card and the CBMIO card
+have an additional IDC connector for the UPet keyboard, an N-type replacement keyboard
+documented in the `keyboard` repository. Besides the normal keyboard matrix, this connector
+carries power and an I2C bus. The UPet keyboard uses them for:
+
+* backlit keys with LED effects,
+* key re-mapping, independent of the PET's editor ROM, for example to put the digits on the
+  top row of the N-type layout,
+* a soft shift lock, and
+* resetting the machine from the keyboard.
+
+This makes it the preferred keyboard for the family. The connector pinout is in
+<<_connector_pinouts>>.
+
+[[setup-storage]]
 === Mass storage: SD card or IEEE488 drive
+
+*SD card.* The SD card works like a disk drive, by default as device 8. The card must be
+formatted with the FAT32 file system. On the Ulti-PET the SD card adapter plugs into a Pmod
+connector; the Micro-PET has a port for an SD card adapter too.
+
+*IEEE488 drives.* Original Commodore disk drives, such as the 4040, 8050 or 8250, and modern
+drive emulators connect to the IEEE488 port. Use either the card edge connector, as on the
+PET, or the 24-pin flat ribbon cable header.
+
+*Serial IEC drives.* The Ulti-PET and the CBMIO card can also use C64-style drives such as
+the 1541, 1571 and 1581 on their serial IEC port.
+
+You can use several kinds of drives at the same time. The device numbers are set in the boot
+settings (see <<_the_settings>>), and the drives are described in detail in
+<<_storage_sd_card_ieee488_serial_iec_and_tape>>.
+
+[[setup-audio]]
 === Audio: line out and speakers
+
+The sound outputs depend on the board:
+
+[cols="2,4",options="header"]
+|===
+| Board | Audio
+
+| Ultra-CPU
+| Audio connector with the DAC sound.
+
+| Micro-PET (from 3.0)
+| Audio connector with the DAC sound mixed with the PET beeper.
+
+| Ulti-PET
+| Audio connector with the PET beeper, the DAC and the two SIDs mixed together. In addition,
+  a small amplifier with a connector for internal speakers.
+|===
+
+Connect the audio connector to active speakers or an amplifier. On the Ulti-PET you can
+instead connect small speakers (under 1 W) directly to the speaker connector; the amplifier
+is switched off when a plug is in the audio jack.
+
+[[setup-case]]
+=== Cases
+
+* *Micro-PET:* the Micro-PET fits into a C64c case (the flat one), which is available new.
+  The `micropet` repository contains 3D-printable designs for the board mounts, the back
+  cover and the keyboard supports for C64 and PET keyboards. The back cover also serves as a
+  template for cutting the holes for the IEEE488, VGA, Ethernet and USB connectors.
+* *Ulti-PET:* case designs exist and will be provided.
+
+See <<_cases_and_keyboards>> for building a case.
+
 === Switching on
+
+. Connect the monitor, the keyboard, and the drives or the SD card.
+. Connect the speakers, if you have any.
+. Switch on the monitor and any disk drives.
+. Connect the power supply.
+
+After a moment the boot menu appears. Press a key to choose the PET model you want to use,
+for example kbd:[4] for a CBM 4032 with BASIC 4 and 40 columns. The boot menu and its
+settings are described in the next chapter, <<_the_boot_menu_and_settings>>.
+
+If the screen stays black, check the monitor input and whether your monitor supports the
+video modes described in <<setup-video>>. For further help, see
+<<_first_power_on_and_diagnostics>>.

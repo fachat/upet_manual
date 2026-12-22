@@ -64,7 +64,8 @@ comma separated list; prefix an entry with `-` to switch it off again (`+` switc
 | `LOW32KFONLY` | Simulate an older FPGA, where the low 32k bank register $e802 only uses bits 0–3 and can only map the 16 pages of fast RAM. Without it, the emulator uses the wide mapping: $00–$0f fast RAM, $10–$1f video RAM, $20–$3f CS/A bus (see <<reg-e802>>)
 | `CPLD` | Simulate the original CPLD Micro-PET: the video control register is at $e800 (with the CPLD bit layout) instead of $e807, there is no colour RAM, the $8xxx window is always 4k, in one of four 4k blocks ($e805 bit 0 swaps its two 2k halves), and only the CRTC registers R9 and R12 work, with 640x480 at 60 Hz. The low 32k bank register works as with `LOW32KFONLY`. The control registers $e800–$e807 are write-only, as on the CPLD, and read as 0
 | `VIAPIATESTS` | Wire the userport test fixture of the VIA/PIA test programs (`pet_viapia_tests`): userport pins C–D (PA0–PA1), E–F (PA2–PA3), J–K (PA5–PA6), H–7 (PA4–PB3), L–M (PA7–CB2), 5–6 (PIA 1 PA7, DIAG – CB1), and B–11 (CA1–CA2). A pin that is not driven is pulled up; where two outputs drive the same wire, low wins
-| `RTC=yyyymmdd-hhmm` | Start time of the real time clock
+| `RTC=yyyymmdd-hhmm` | Start time of the real time clock. The clock then runs with the emulated time, so timing tests against the VIA timers work at any host speed; if the emulator runs slower than real time, the clock falls behind the host clock
+| `REALCLK` | Let the real time clock run on the host clock instead of the emulated time. It then keeps in step with the host clock even when the emulator runs slower or faster than real time. Timing tests of the RTC against the emulated machine (such as the burn-in RTC test) need the emulated time, and fail with `REALCLK`
 |===
 
 With `CPLD`, the emulator also uses the timing of the 12.5 MHz system (see above). The

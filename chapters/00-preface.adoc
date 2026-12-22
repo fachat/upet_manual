@@ -101,7 +101,7 @@ The Ultra-CPU always needs a bus board such as the Ultra-Bus.
 | 512k fast RAM, 512k video RAM ^1^ | ✓ | ✓ | ✓ | ✓
 | Boot from SPI flash, five PET models (BASIC 1, 2, 4/40, 4/80, 8296) | ✓ | ✓ | ✓ | ✓
 | Viccy-II video, VGA, 16 of 64 colours, Colour-PET, bitmaps, sprites | ✓ | ✓ | ✓ | ✓
-| HDMI output | – | – | ✓ ^2^ | ✓ ^2^
+| HDMI output | – | ✓ ^9^ | ✓ ^2^ | ✓ ^2^
 | DAC audio with DMA ^8^ | ✓ | ✓ | ✓ | ✓
 | USB host (keyboard, mouse) | ✓ | ✓ | ✓ | ✓
 | SD card | ✓ | ✓ | ✓ | ✓
@@ -129,7 +129,7 @@ The Ultra-CPU always needs a bus board such as the Ultra-Bus.
 |===
 
 ^1^ The Ultra-CPU 3.0 has twice the RAM. +
-^2^ From Ultra-CPU 2.2. +
+^2^ From Ultra-CPU 3.0. +
 ^3^ Possible with the separate DUALSID CS/A card. +
 ^4^ One full CS/A slot, plus the short connector for the Ultra-Bus. +
 ^5^ Supported by the hardware; the FPGA configuration for device mode is not finished yet. +
@@ -137,7 +137,8 @@ The Ultra-CPU always needs a bus board such as the Ultra-Bus.
 ^7^ PETIO and CBMIO rely on the keyboard for shift lock: a standard PET keyboard, or a keyboard
 with a built-in shift lock circuit, such as the UPet keyboards from version 3. +
 ^8^ Only on the FPGA-based boards: Micro-PET from 3.0B, Ultra-CPU from 1.3B. The
-CPLD-based boards (Micro-PET 1.x and 2.x, Ultra-CPU up to 1.2B) have no DAC.
+CPLD-based boards (Micro-PET 1.x and 2.x, Ultra-CPU up to 1.2B) have no DAC. +
+^9^ Ulti-PET 1.3A, with an HDMI adapter board and the matching FPGA configuration.
 
 === How to read this manual
 

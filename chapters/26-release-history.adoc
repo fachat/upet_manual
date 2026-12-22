@@ -25,7 +25,7 @@ The table lists the major steps in the development of the family, newest first.
 | Sep 2026
 | Ultra-CPU 3.0A
 | Larger Spartan 6 FPGA in a BGA package. Twice the amount of RAM, using RAM chips of twice
-  the size.
+  the size. HDMI video output; the first officially released Ultra-CPU with HDMI.
 
 | Sep 2026
 | Ultra-Bus 2.1A
@@ -39,13 +39,14 @@ The table lists the major steps in the development of the family, newest first.
 
 | Jul 2026
 | Ultra-CPU 2.2A
-| HDMI video output.
+| HDMI video output. Never officially released, and not tested.
 
 | Aug 2025
 | Ulti-PET 1.3A
 | New pinout for the VGA output, so the FPGA can use LVDS driver pairs. USB-C connector for
   power. Support for the extended Ulti-PET keyboard connector. Fixed layout of the expansion
-  bus connector, which was mirrored before. Footprint and BOM optimisations.
+  bus connector, which was mirrored before. Footprint and BOM optimisations. HDMI output is
+  possible with an adapter board and the matching FPGA configuration.
 
 | Jan 2025
 | Micro-PET 3.1A
