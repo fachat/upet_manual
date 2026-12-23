@@ -51,6 +51,9 @@ right Shift key as a hint for another keyboard type). On the terminal (curses)
 input, where only characters arrive, the shifted digits of the US and German layouts for the
 menu options 1, 2, 4, 6 and 8 are mapped this way.
 
+This does not apply to the emulated USB keyboard (see <<emu-usb>>), which sends the keys by
+their position, like a real one.
+
 === Hardware options
 
 The `-H` (`--hardware`) option of `xupet` selects hardware details to simulate. It takes a
@@ -61,25 +64,112 @@ comma separated list; prefix an entry with `-` to switch it off again (`+` switc
 | Option | Meaning
 
 | `UART1`, `UART2` | Simulate the two serial ports
-| `LOW32KFONLY` | Simulate an older FPGA, where the low 32k bank register $e802 only uses bits 0–3 and can only map the 16 pages of fast RAM. Without it, the emulator uses the wide mapping: $00–$0f fast RAM, $10–$1f video RAM, $20–$3f CS/A bus (see <<reg-e802>>)
-| `CPLD` | Simulate the original CPLD Micro-PET: the video control register is at $e800 (with the CPLD bit layout) instead of $e807, there is no colour RAM, the $8xxx window is always 4k, in one of four 4k blocks ($e805 bit 0 swaps its two 2k halves), and only the CRTC registers R9 and R12 work, with 640x480 at 60 Hz. The low 32k bank register works as with `LOW32KFONLY`. The control registers $e800–$e807 are write-only, as on the CPLD, and read as 0
+| `LOW32KFONLY` | Simulate an older FPGA, where the low 32k bank register $e802 only uses bits 0–3 and can only map the 16 pages of fast RAM, and there is no high 32k bank register $e80b (the upper 32k always show page $01, and $e80b is an unused SPI address). Without it, the emulator uses the wide mapping: $00–$0f fast RAM, $10–$1f video RAM, $20–$3f CS/A bus (see <<reg-e802>>), and has $e80b (see <<reg-e80b>>)
+| `CPLD` | Simulate the original CPLD Micro-PET: the video control register is at $e800 (with the CPLD bit layout) instead of $e807, there is no colour RAM, the $8xxx window is always 4k, in one of four 4k blocks ($e805 bit 0 swaps its two 2k halves), and only the CRTC registers R9 and R12 work, with 640x480 at 60 Hz. The low 32k bank register works as with `LOW32KFONLY`, and there is no $e80b. The control registers $e800–$e807 are write-only, as on the CPLD, and read as 0
 | `VIAPIATESTS` | Wire the userport test fixture of the VIA/PIA test programs (`pet_viapia_tests`): userport pins C–D (PA0–PA1), E–F (PA2–PA3), J–K (PA5–PA6), H–7 (PA4–PB3), L–M (PA7–CB2), 5–6 (PIA 1 PA7, DIAG – CB1), and B–11 (CA1–CA2). A pin that is not driven is pulled up; where two outputs drive the same wire, low wins
 | `RTC=yyyymmdd-hhmm` | Start time of the real time clock. The clock then runs with the emulated time, so timing tests against the VIA timers work at any host speed; if the emulator runs slower than real time, the clock falls behind the host clock
 | `REALCLK` | Let the real time clock run on the host clock instead of the emulated time. It then keeps in step with the host clock even when the emulator runs slower or faster than real time. Timing tests of the RTC against the emulated machine (such as the burn-in RTC test) need the emulated time, and fail with `REALCLK`
+| `EXTRAM` | Simulate the extended RAM of the Ultra-CPU 3.0A: 512k of extended fast RAM in banks $20–$27 and 512k of extended video RAM in banks $28–$2f, which $e802 and $e80b also map with the values $40–$5f. Without it, banks $20–$2f are a copy of banks $00–$0f, as on the other boards
+| `USB` | The MAX3421E USB host controller is on the board. This is the default, with nothing plugged in. Use `-USB` to remove it. The devices are plugged in with the `-U` option (see <<emu-usb>>)
 |===
 
 With `CPLD`, the emulator also uses the timing of the 12.5 MHz system (see above). The
 firmware checks at boot whether it runs on the FPGA or the CPLD, and sets the video control
 register at $e800 or $e807 accordingly.
 
-The emulator has no CS/A bus memory. When $e802 selects the bus, or a value above $3f, the
-low 32k read back as an empty bus and writes are ignored.
+The emulator has no CS/A bus memory. When $e802 selects the bus, or a value above $3f
+(above $5f with `EXTRAM`), the low 32k read back as an empty bus and writes are ignored. The
+same goes for the upper 32k and $e80b; the I/O page $e8xx, the video window at $8000 and write
+protection stay as on the real machine.
 
 For example, to run the firmware as on an older FPGA, with the first serial port:
 
 ----
 xupet -H UART1,LOW32KFONLY
 ----
+
+[[emu-usb]]
+=== USB
+
+`xupet` emulates the MAX3421E USB host controller on SPI device 2 at register level, so the
+USB driver in the firmware runs unmodified. The `-U` (`--usb`) option plugs in a device. It
+can be given more than once:
+
+[cols="1,3",options="header"]
+|===
+| Device | Meaning
+
+| `kbd` | Emulated keyboard
+| `mouse` | Emulated mouse
+| `host:046d:c31c` | Real USB device of the host computer, with this vendor and product ID (hexadecimal)
+| `host:3.7` | Real USB device, with this bus and device number as shown by `lsusb`
+| `hub` | Use a hub even with fewer than two devices
+|===
+
+There is only one USB port. With two or more devices, the emulator connects them through an
+emulated hub. For example, for a USB keyboard and mouse:
+
+----
+xupet -U kbd -U mouse
+----
+
+USB works in the boot menu and in BASIC 4, but not in BASIC 1 and 2. See
+<<_usb_keyboard_and_mouse>> for how to enable it, and for the keys.
+
+==== Emulated keyboard and mouse
+
+With `-U kbd`, all keys go to the USB keyboard, from the window as well as from the terminal,
+and the PET keyboard matrix does not see them. The keys are sent by their position. As the
+driver in the firmware uses the US layout, kbd:[Y] and kbd:[Z] are swapped on a German keyboard,
+for example. There is no key repeat, as the driver does not implement it.
+
+With `-U mouse`, click into the window to capture the mouse. This first click is not passed on.
+The driver in the firmware turns movements into cursor keys, and the left button into
+kbd:[RETURN]. The mouse is not used in the boot menu.
+
+These keys control the USB emulation. In the window they are found by their position on a US
+keyboard:
+
+[cols="1,1,3",options="header"]
+|===
+| Window | Terminal | Function
+
+| kbd:[Ctrl+Alt+U] | kbd:[Ctrl+P], then kbd:[u] | Switch the keys between the USB and the PET keyboard
+| kbd:[Ctrl+Alt+G] | – | Capture or release the mouse
+| kbd:[Ctrl+Alt+D] | kbd:[Ctrl+P], then kbd:[d] | Unplug the USB port, or plug it in again
+|===
+
+NOTE: Firmware built before the USB driver fixes of 23 December 2026 takes mouse clicks and some
+movements as the kbd:[STOP] key, and moving the mouse can restart the boot menu. It also does
+not find devices behind a hub, so with `-U kbd -U mouse` neither of them works. Use only one of
+them with such firmware.
+
+==== Real USB devices
+
+Real devices are supported on Linux only, and need the libusb-1.0 library. The driver in the
+firmware then talks to the actual device, so this can be used to test how it works with a
+particular keyboard or mouse. So far, this has only been tested with a simulated libusb.
+
+WARNING: The host computer cannot use the device while the emulator runs. Do not use your only
+keyboard.
+
+The emulator gives the device back to the host when it ends, also when it is terminated with
+`kill`. After `kill -9`, unplug the device and plug it in again.
+
+You need write access to the device. For the device in the example above, create the file
+`/etc/udev/rules.d/70-xupet.rules` with this line:
+
+----
+SUBSYSTEM=="usb", ATTR{idVendor}=="046d", ATTR{idProduct}=="c31c", MODE="0666"
+----
+
+Then run `sudo udevadm control --reload`, and plug the device in again.
+
+If you unplug the device while the emulator runs, plug it in again and press kbd:[Ctrl+Alt+D]
+twice.
+
+The emulator supports low and full speed devices, with control, interrupt and bulk transfers of
+up to 64 bytes per packet. A real hub cannot be passed on; use the devices behind it instead.
 
 [[emu-known-issues]]
 === Known issues
@@ -93,6 +183,9 @@ xupet -H UART1,LOW32KFONLY
   with `-H CPLD`, but pass on the real machine.
 * Wait states for accesses to video RAM while the video controller reads it are not emulated
   (see <<_timing>>).
+* The MAX3421E is only emulated as a USB host. Its peripheral mode, isochronous transfers,
+  suspend and resume, and the edge mode of its interrupt output are not emulated. The firmware
+  uses none of these.
 
 === Running the VIA/PIA tests
 
@@ -108,3 +201,6 @@ This boots BASIC 4 (`-k 8`), loads the program after 9M cycles (start address 0:
 types `run` and RETURN (`-K`, `|` is RETURN), presses SPACE every 2M cycles for the prompts
 between test groups (`-p`), and prints the screen every 200k cycles when it has changed (`-D`).
 The reference files are read from the `upetref` directory as drive 8.
+
+With `-U kbd`, the test runner types the keys on the emulated USB keyboard. `make test-usb` in
+`emu/src` tests the USB emulation itself.

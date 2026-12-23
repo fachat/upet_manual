@@ -6,7 +6,7 @@
 
 === CPU address space
 
-The 65816 addresses 16 MB; this family uses the first 2 MB:
+The 65816 addresses 16 MB; this family uses the first 2 MB, the Ultra-CPU 3.0A the first 3 MB:
 
 [cols="2,5",options="header"]
 |===
@@ -15,7 +15,15 @@ The 65816 addresses 16 MB; this family uses the first 2 MB:
 | $00–$07 ($000000–$07ffff) | Fast RAM, 512k. Bank 0 is the PET's 64k
 | $08–$0F ($080000–$0fffff) | Video RAM, 512k. Bank 8 is the video bank
 | $10–$1F ($100000–$1fffff) | CS/A bus memory (/MEMSEL)
+| $20–$27 ($200000–$27ffff) | Ultra-CPU 3.0A only: extended fast RAM, 512k
+| $28–$2F ($280000–$2fffff) | Ultra-CPU 3.0A only: extended video RAM, 512k
 |===
+
+On the other boards, banks $20–$2F mirror banks $00–$0F. The extended RAM of the
+Ultra-CPU 3.0A is the upper byte of its 16 bit wide RAM chips. It is plain CPU memory: it
+can be reached with 24 bit addresses (long addressing or the data bank register), and through
+the low 32k register $e802 (pages $40–$5f), but not through the other bank 0 mappings. The
+video controller, sprites and DAC DMA cannot read it.
 
 
 *Bank use by the firmware:*
@@ -98,8 +106,19 @@ The lowest 32k of bank 0 ($0000–$7fff) can show any of these 32k pages:
 | $00–$0f | Fast RAM page 0–15 | $000000–$07ffff, value × $8000
 | $10–$1f | Video RAM page 0–15 | $080000–$0fffff, $080000 + (value − $10) × $8000
 | $20–$3f | CS/A bus memory | via /MEMSEL
-| $40–$ff | nothing | –
+| $40–$4f | Ultra-CPU 3.0A: extended fast RAM page 0–15 | $200000–$27ffff, value × $8000
+| $50–$5f | Ultra-CPU 3.0A: extended video RAM page 0–15 | $280000–$2fffff, value × $8000
+| $40–$ff | nothing (Ultra-CPU 3.0A: $60–$ff) | –
 |===
+
+The value is the physical address divided by $8000, i.e. CPU address bits 22–15.
+
+=== High 32k mapping ($e80b)
+
+The upper 32k of bank 0 ($8000–$ffff) can show any 32k page, with the same values as $e802.
+The reset value $01 is the normal memory at $008000–$00ffff. The I/O page $e8xx, the screen
+window, the page 9 map, the bus windows and write protection keep their function, and in
+8296 mode the register has no effect. See <<reg-e80b>>.
 
 Older FPGA versions only map the 16 fast RAM pages. See <<reg-e802>>.
 

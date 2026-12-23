@@ -4,6 +4,26 @@
 
 === The 65816 in emulation and native mode
 === Fast RAM and video RAM
+
+==== Extended RAM on the Ultra-CPU 3.0A
+
+The Ultra-CPU 3.0A has another 1 MB of RAM in banks $20–$2F ($200000–$2fffff): 512k of fast
+RAM in banks $20–$27 and 512k of video RAM in banks $28–$2F. Use it from native mode with
+long addresses, or by setting the data bank register:
+
+[source]
+----
+        lda #$42
+        sta $200000     ; first byte of the extended fast RAM
+        sta $280000     ; first byte of the extended video RAM
+----
+
+Both halves run at the same speed as the RAM in banks $00–$0F; accesses to banks $28–$2F
+wait for video and DMA like other video RAM accesses. The extended video RAM is not used by
+the video controller. With the low 32k register $e802 set to $40–$5f, a 32k page of the
+extended RAM appears at $0000–$7fff of bank 0, also in emulation mode (see below). The other
+bank 0 mappings cannot show the extended RAM. On the other boards, banks $20–$2F are a copy
+of banks $00–$0F.
 === Mapping the low 32k ($e802)
 
 The lowest 32k of bank 0 hold the zero page, the stack, the system variables and the BASIC
@@ -14,6 +34,10 @@ program. With the low 32k bank register $e802 you can replace all of it at once 
 * $10–$1f: one of the 16 pages of the 512k video RAM, e.g. to prepare screens, character
   sets or sprite data with normal 16 bit addresses, also in emulation mode.
 * $20–$3f: memory on the CS/A bus.
+* $40–$5f (Ultra-CPU 3.0A only): one of the 32 pages of the extended RAM, $40–$4f in the
+  extended fast RAM ($200000–$27ffff), $50–$5f in the extended video RAM ($280000–$2fffff).
+
+The value is the address of the page divided by $8000.
 
 The firmware uses this to run its drivers (USB, SD card DOS, serial and I2C) in their own
 32k pages 14 and 15 of the fast RAM, with their own zero page and stack, without disturbing
@@ -43,6 +67,19 @@ loop    lda $1000,x     ; video RAM $089000
 
 Older FPGA versions only map the fast RAM pages $00–$0f. They ignore bits 4–7, and read them
 back as 0. See <<reg-e802>> for the details.
+=== Mapping the high 32k ($e80b)
+
+The high 32k bank register $e80b does the same for the upper 32k of bank 0 ($8000–$ffff),
+with the same values as $e802. The reset value $01 is the normal memory there. With $e802
+and $e80b together, bank 0 can be put together from any two 32k pages, including the
+extended RAM of the Ultra-CPU 3.0A ($40–$5f).
+
+The upper 32k holds the ROM images and the CPU vectors. Code that changes $e80b must run in
+the low 32k, with interrupts disabled, until it maps $01 back. The I/O page $e8xx stays
+where it is, so $e80b can always be written. The screen window at $8000, the page 9 map, the
+bus windows and the write protection of $e801 also keep working, and in 8296 mode $e80b has
+no effect. See <<reg-e80b>>.
+
 === 8296 memory map emulation
 === Write protection of the ROM areas
 === Memory used by the firmware (banks 14 and 15)

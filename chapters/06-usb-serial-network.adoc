@@ -1,8 +1,105 @@
 == USB, Serial and Network
 
-// Sources: roms/upet_ioext/README.md, wifi-option/README.md
+// Sources: roms/usb65, roms/upet_ioext/README.md, wifi-option/README.md
 
 === USB keyboard and mouse
+
+You can plug a USB keyboard or a USB mouse into the USB port. For both at the same time, use a
+USB hub. USB support is experimental. It works in the boot menu (keyboard only) and in BASIC 4,
+but not in BASIC 1 and 2.
+
+NOTE: Hubs need firmware from December 2026 or later. Older firmware does not find a keyboard or
+mouse behind a hub.
+
+==== Enabling USB
+
+With the default settings, the USB driver is loaded when you start BASIC 4 with one of the
+normal options 4, 6 or 8. No further setup is needed.
+
+For the alternate options (with kbd:[LEFT SHIFT]), it is off by default. It is loaded there if you
+
+* select the option with the USB keyboard, or
+* enable `USB HID` for this option on the settings screen (see <<settings-screen>>).
+
+Selecting an option with the USB keyboard always loads the driver, even if `USB HID` is disabled.
+
+You can also start BASIC 1 or 2 from the USB keyboard, but then need the normal keyboard to
+continue.
+
+The normal keyboard keeps working in parallel. You can plug in and unplug USB devices while the
+machine is running. It takes a moment until a new device is recognised.
+
+==== The keyboard
+
+The keyboard uses the US layout, whatever is printed on the keys. Letters, digits and the numeric
+keypad work as expected, independent of Num Lock. The other keys are:
+
+[cols="2,3,3",options="header"]
+|===
+| Key | Normal | With kbd:[Shift]
+
+| kbd:[Ctrl+C] | STOP | –
+| kbd:[Ctrl] with another letter | Control codes 1 to 26 | –
+| kbd:[Enter] | RETURN | RETURN
+| kbd:[Backspace], kbd:[Delete] | Delete (DEL) | Insert (INST)
+| kbd:[Insert] | Insert (INST) | Insert (INST)
+| kbd:[Home] | Cursor home | Clear screen
+| kbd:[Right] | Cursor right | Cursor left
+| kbd:[Down] | Cursor down | Cursor up
+| kbd:[Left], kbd:[Up] | Cursor left, up | Cursor left, up
+| kbd:[Esc] | Escape (code 27) | Escape (code 27)
+| kbd:[Tab] | Tab (code 9) | Tab (code 9)
+|===
+
+The function keys, kbd:[End], kbd:[Page Up], kbd:[Page Down], and kbd:[Caps Lock] have no
+function. Keys are not repeated when you hold them down.
+
+==== The mouse
+
+The mouse types keys, so it works in the BASIC editor without any special software:
+
+[cols="1,2",options="header"]
+|===
+| Action | Keys
+
+| Move | Cursor keys
+| Left button | RETURN
+| Right button | `M2`
+| Middle button | `M4`
+|===
+
+The driver reads the mouse once per screen interrupt, and moves the cursor by one position each
+time, however fast you move. The scroll wheel is not used.
+
+==== In your own programs
+
+The driver puts the characters into the keyboard buffer, so `GET`, `INPUT` and the kernal
+routines work with both devices. For example, this shows the codes of the keys and of the mouse:
+
+----
+10 GET A$:IF A$="" GOTO 10
+20 PRINT ASC(A$);:GOTO 10
+----
+
+Programs that read the keyboard matrix from the PIA, or check which key is currently held down,
+do not see the USB keyboard. This includes many games.
+
+The driver runs in the screen interrupt of BASIC 4. It therefore does not work while a program
+has disabled interrupts or replaced the interrupt routine. It also pauses while the kernal runs
+code at $f0xx to $f3xx, to protect the timing of the IEEE488 routines.
+
+==== Supported devices
+
+* One keyboard and one mouse, which have to support the _boot protocol_. The driver ignores all
+  other devices.
+* Low speed and full speed devices.
+* Up to two hubs. Only the first seven ports of a hub are used.
+
+The driver does not check how much power the devices need. Use a hub with its own power supply if
+they need more than the board can provide.
+
+To try USB without the hardware, use the emulator (see <<emu-usb>>).
+
 [[serial-devices]]
 === RS232 and TTL serial (device numbers 2 and 18)
 === I2C from BASIC (device 16)

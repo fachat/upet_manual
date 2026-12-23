@@ -15,7 +15,8 @@ controller in <<_the_video_controller>>.
 | Address | Where | Device | Boards
 
 | $e800–$e807 | FPGA | System control registers, see <<_control_registers>> | all
-| $e808–$e80b | FPGA | SPI interface | all
+| $e808–$e80a | FPGA | SPI interface | all
+| $e80b | FPGA | High 32k bank, see <<reg-e80b>> | all FPGA-based boards
 | $e80c–$e80f | bus | I2C controller | Ulti-PET, CBMIO
 | $e810–$e813 | bus | PIA 1 (keyboard, tape, IEEE488 control) | Micro-PET, Ulti-PET, PETIO card, CBMIO
 | $e818–$e81f | bus | UART 1, RS232 | Ulti-PET, IEC/UART card, CBMIO
@@ -340,7 +341,8 @@ one CRC-8 checksum byte (polynomial $07). See <<_the_boot_menu_and_settings>>.
 === USB
 
 The MAX3421E USB host controller on SPI device 2 supports a USB keyboard or mouse. The
-driver is loaded into bank 15 at boot. See <<_usb_serial_and_network>>.
+driver is loaded into bank 15 at boot. See <<_usb_serial_and_network>>. The emulator simulates the
+controller, with emulated or real USB devices (see <<emu-usb>>).
 
 === Network
 

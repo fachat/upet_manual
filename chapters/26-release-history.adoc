@@ -12,6 +12,17 @@ The table lists the major steps in the development of the family, newest first.
 
 | Dec 2026
 | FPGA configuration
+| Ultra-CPU 3.0A: the second 1 MB of RAM is usable, in banks $20–$2F ($200000–$2fffff):
+  extended fast RAM in banks $20–$27, extended video RAM in banks $28–$2F. The low 32k
+  register $e802 maps it with the values $40–$5f.
+
+| Dec 2026
+| FPGA configuration
+| New high 32k bank register $e80b: maps any 32k page into $8000–$ffff of bank 0, with the
+  same values as $e802. The SPI interface now uses $e808–$e80a only.
+
+| Dec 2026
+| FPGA configuration
 | The low 32k bank register $e802 uses all 8 bits: besides the 16 pages of fast RAM, it can
   map the 16 pages of video RAM and the CS/A bus memory into the low 32k of bank 0.
 

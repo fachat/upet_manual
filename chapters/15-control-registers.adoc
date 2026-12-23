@@ -3,8 +3,8 @@
 // Source: fpga/README.md (System Control Ports, 8296 control port)
 
 The FPGA's system control registers sit at the start of the PET I/O area. Unused bits
-must be written as 0. Registers $e801–$e807 are those of register bank `$ff` (see
-<<reg-e800>>).
+must be written as 0. Registers $e801–$e807 and $e80b are those of register bank `$ff` (see
+<<reg-e800>>). $e808–$e80a are the SPI interface, see <<_peripheral_chips_and_interfaces>>.
 
 [cols="1,1,3",options="header"]
 |===
@@ -18,6 +18,7 @@ must be written as 0. Registers $e801–$e807 are those of register bank `$ff` (
 | $e805 | 59397 | <<reg-e805,Video window>>
 | $e806 | 59398 | <<reg-e806,Page 9 map>>
 | $e807 | 59399 | <<reg-e807,Video control>>
+| $e80b | 59403 | <<reg-e80b,High 32k bank>>
 | $fff0 | 65520 | <<reg-fff0,8296 control port>> (only when enabled in $e801)
 |===
 
@@ -163,8 +164,12 @@ used, and the register can be read back.
 | $00–$0f | One of the 16 32k pages of the 512k fast RAM. Value _n_ selects the fast RAM at _n_ × $8000 ($000000–$07ffff)
 | $10–$1f | One of the 16 32k pages of the 512k video RAM. Value $10 + _n_ selects the video RAM at $080000 + _n_ × $8000 ($080000–$0fffff)
 | $20–$3f | The CS/A bus memory (/MEMSEL)
-| $40–$ff | Nothing is selected. Do not use
+| $40–$4f | Ultra-CPU 3.0A only: one of the 16 32k pages of the extended fast RAM. Value $40 + _n_ selects $200000 + _n_ × $8000 ($200000–$27ffff)
+| $50–$5f | Ultra-CPU 3.0A only: one of the 16 32k pages of the extended video RAM. Value $50 + _n_ selects $280000 + _n_ × $8000 ($280000–$2fffff)
+| $40–$ff | Nothing is selected (Ultra-CPU 3.0A: $60–$ff). Do not use
 |===
+
+The value is the 24 bit address of the page divided by $8000 (CPU address bits 22–15).
 
 This moves zero page, stack and BASIC memory as a whole, so you can switch between several
 independent "machines" or tasks. The firmware uses it to run the USB, SD card and I/O
@@ -174,6 +179,42 @@ work on graphics data or screens with normal 16 bit addressing, and in emulation
 Code that changes $e802 must not run in the low 32k, and must not use the stack or zero
 page until it maps the original page back. The firmware and the burn-in test run such code
 at $9000.
+
+[[reg-e80b]]
+=== $e80b (59403) High 32k bank
+
+Selects which 32k page appears in the upper 32k of bank 0 ($8000–$ffff). It uses the same
+values as <<reg-e802,$e802>>: the 24 bit address of the page divided by $8000. All 8 bits are
+used, and the register can be read back. The reset value is $01, the normal RAM at
+$008000–$00ffff.
+
+[cols="1,6",options="header"]
+|===
+| Value | Mapped into $8000–$ffff
+
+| $00–$0f | Fast RAM page _n_ ($000000–$07ffff). $01 is the normal PET memory
+| $10–$1f | Video RAM page _n_ − $10 ($080000–$0fffff)
+| $20–$3f | Nothing (the CS/A bus mapping is not enabled, as for $e802)
+| $40–$4f | Ultra-CPU 3.0A only: extended fast RAM ($200000–$27ffff)
+| $50–$5f | Ultra-CPU 3.0A only: extended video RAM ($280000–$2fffff)
+| $60–$ff | Nothing is selected. Do not use
+|===
+
+Some parts of the upper 32k keep their function whatever the register says:
+
+* the I/O page $e800–$e8ff, so the registers can always be reached
+* the screen window at $8000 (<<reg-e805,$e805>>, <<reg-e807,$e807>>)
+* the page 9 map (<<reg-e806,$e806>>) and the bus windows (<<reg-e804,$e804>>)
+* write protection (<<reg-e801,$e801>>), which still applies to the same addresses
+
+In 8296 mode (bit 7 of <<reg-fff0,$fff0>>) the register has no effect.
+
+Mapping another page also replaces the ROM images, including the CPU vectors at
+$fffa–$ffff. Code that changes $e80b must therefore run in the low 32k, with interrupts
+disabled until it maps $01 back.
+
+Older FPGA versions do not have this register; $e80b was an unused SPI address there, and
+the upper 32k always showed page $01.
 
 The write protection bits of $e801 only apply to $9000–$ffff, so a page mapped into the low
 32k is always writable. While the boot bit in $e801 is set, the low 32k come from the boot

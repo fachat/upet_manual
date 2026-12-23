@@ -10,7 +10,7 @@ and <<_peripheral_chips_and_interfaces>>.
 
 | $e800 | 59392 | Register bank select | `$ff` = Micro-/Ulti-PET registers; planned: `$00` = identification, `$e8` = open bus (reset)
 | $e801 | 59393 | Memory map control | Bank lock, boot map, 8296 enable, write protection
-| $e802 | 59394 | Low 32k bank | Which 32k page is at $0000–$7fff: $00–$0f fast RAM, $10–$1f video RAM, $20–$3f CS/A bus
+| $e802 | 59394 | Low 32k bank | Which 32k page is at $0000–$7fff: $00–$0f fast RAM, $10–$1f video RAM, $20–$3f CS/A bus, $40–$5f extended RAM (3.0A)
 | $e803 | 59395 | Speed control | 1 / 2 / 4 MHz / full speed
 | $e804 | 59396 | Bus window | Map CS/A bus $9xxx / $cxxx into bank 0
 | $e805 | 59397 | Video window | Which part of the video bank is at $8000
@@ -19,6 +19,7 @@ and <<_peripheral_chips_and_interfaces>>.
 | $e808 | 59400 | SPI control | Device select, clock, CPHA/CPOL, status
 | $e809 | 59401 | SPI data | Read and start next / write and send
 | $e80a | 59402 | SPI peek | Read without starting a transfer
+| $e80b | 59403 | High 32k bank | Which 32k page is at $8000–$ffff, same values as $e802 (reset: $01)
 | $e80c–$e80f | 59404–59407 | I2C | I2C controller (Ulti-PET)
 | $e810–$e813 | 59408–59411 | PIA 1 | Keyboard, tape, IEEE488 control
 | $e818–$e81f | 59416–59423 | UART 1 | RS232 (16550 compatible)

@@ -71,8 +71,10 @@ Start it in 40 columns, i.e. with kbd:[4] in the boot menu.
 | The hardware check program: runs the same burn-in tests as kbd:[H] in the boot menu (see
   <<hw-diagnostics>>), but from a running system. It detects the PET model it runs on (4032,
   8032, 8096/8296) and tests memory, ROMs, video, I/O and timers, plus the Micro-/Ulti-PET
-  extensions: the low 32k mapping of fast and video RAM, video mapping, ROM write protection,
-  speed, the RTC, the bank 0 lock and the memory banks. It is found in the `cbm-burnin-tests`
+  extensions: the low 32k ($e802) and high 32k ($e80b) mapping of fast and video RAM, video
+  mapping, ROM write protection, speed, the RTC, the bank 0 lock and the memory banks. On the
+  Ultra-CPU 3.0A it detects the extended RAM and also tests it: the memory in banks $20–$2f,
+  and its mapping into the low and high 32k. It is found in the `cbm-burnin-tests`
   folder of the `software` repository.
 |===
 
