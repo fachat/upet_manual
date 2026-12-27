@@ -110,7 +110,21 @@ Tape headers (P6 = tape 1, P7 = tape 2 on the Ulti-PET):
 
 === Keyboard
 
-*PET keyboard* (P7 on the Micro-PET; pins 1–20 of J14 on the Ulti-PET):
+There are two kinds of PET keyboard connectors: the *standard* connector for original PET
+keyboards and their replacements, and the *extended* connector for the UPet keyboard.
+
+[cols="2,2,2",options="header"]
+|===
+| Board | Standard connector | Extended connector
+
+| Micro-PET | P7 | –
+| Ulti-PET | P8 | J2 (either-or with P8, see below)
+| CBMIO | P8 | J3 (in addition to P8)
+| PETIO | P7 | J3, from revision 1.4A
+|===
+
+*Standard keyboard connector.* A 1x20 pin header, as on the PET, with the key (no pin) at
+position 2:
 
 [cols="1,2,1,2",options="header"]
 |===
@@ -128,18 +142,46 @@ Tape headers (P6 = tape 1, P7 = tape 2 on the Ulti-PET):
 | 10 | Row 2 (DEC2) | 20 | Column 0 (KI0)
 |===
 
-*Extended keyboard connector* (J14 on the Ulti-PET), pins 21–30:
+*Extended keyboard connector.* A 2x10 IDC header that covers positions 11–30 of a
+30-position row: it re-uses positions 11–20 of the standard connector and adds positions
+21–30. Positions 1–10 of the standard connector are *not* used, so the row select lines
+DEC2–DEC9 are not on the extended connector; it has the select lines KSEL0–KSEL3, power and
+I2C instead. The two positions that carry DEC0 and DEC1
+on the standard connector are re-used for /IRQ and /RES.
 
-[cols="1,2,1,2",options="header"]
-|===
-| Pin | Signal | Pin | Signal
+On the Ulti-PET, P8 and J2 share positions 11–20 on the board, so only one of them can be
+populated: either the standard 1x20 connector, or the extended IDC connector. A future
+revision will provide two separate connectors.
 
-| 21 | GND | 26 | +5V
-| 22 | KSEL0 | 27 | +3.3V
-| 23 | KSEL1 | 28 | I2C SCL
-| 24 | KSEL2 | 29 | I2C SDA
-| 25 | KSEL3 | 30 | Restore (not connected)
+[cols="1,1,2,2",options="header"]
 |===
+| Position | IDC pin | Signal | On the standard connector
+
+| 11 | 2 | /IRQ | DEC1
+| 12 | 4 | /RES | DEC0
+| 13 | 6 | Column 7 (KI7) | same
+| 14 | 8 | Column 6 (KI6) | same
+| 15 | 10 | Column 5 (KI5) | same
+| 16 | 12 | Column 4 (KI4) | same
+| 17 | 14 | Column 3 (KI3) | same
+| 18 | 16 | Column 2 (KI2) | same
+| 19 | 18 | Column 1 (KI1) | same
+| 20 | 20 | Column 0 (KI0) | same
+| 21 | 19 | GND | –
+| 22 | 17 | KSEL0 | –
+| 23 | 15 | KSEL1 | –
+| 24 | 13 | KSEL2 | –
+| 25 | 11 | KSEL3 | –
+| 26 | 9 | +5V | –
+| 27 | 7 | +3.3V | –
+| 28 | 5 | I2C SCL | –
+| 29 | 3 | I2C SDA | –
+| 30 | 1 | RESTORE | –
+|===
+
+// TODO(verify): the /IRQ and /RES assignment above is taken from the Ulti-PET 1.3A PCB: IDC
+// pin 2 (/IRQ) sits at the position of DEC1, IDC pin 4 (/RES) at the position of DEC0. The
+// author's description says DEC0 -> /IRQ and DEC1 -> /RES.
 
 *C64 keyboard* (P2 on the Ulti-PET, P1 on the Micro-PET):
 
@@ -198,9 +240,8 @@ DB9 (X3), signal names as in the schematic:
 | 5 | GND | |
 |===
 
-// TODO(verify): the standard DTE DB9 pinout has DCD on pin 1 and RI on pin 9. The schematic
-// labels them the other way round - check whether this is a schematic labelling issue or
-// an actual swap.
+WARNING: On the current board revisions, DCD and RI are swapped compared to the standard
+DB9 pinout, which has DCD on pin 1 and RI on pin 9. This will be fixed in future revisions.
 
 The 9-pin headers J10, J11 and J12 carry the UART signals (GND, CTS, TX, RX, RTS, DSR,
 DTR, DCD, RI on pins 1–9), and the 7-pin header J13 has GND, RTS, RX, TX, CTS, DTR, DSR.
@@ -229,7 +270,7 @@ The SPI-10 connectors follow the 6502.org SPI-10 specification.
 | 1 | +3.3V | +5V
 | 2 | GND | GND
 | 3 | AUX (–) | –
-| 4 | – | AUX (VIA clock output)
+| 4 | – | AUX (see below)
 | 5 | /RES | /RES
 | 6 | /IRQ | /IRQ
 | 7 | MISO | MISO
@@ -237,6 +278,10 @@ The SPI-10 connectors follow the 6502.org SPI-10 specification.
 | 9 | Clock | Clock
 | 10 | /SEL (device 0) | /SEL
 |===
+
+*AUX on the 5V port.* The AUX pin of the 5V SPI-10 port re-uses the clock output pin of
+the Ulti-PET's fast serial IEC interface. As it is connected to a normal I/O pin, AUX can be
+used as an input or as an output.
 
 // TODO(verify): several SPI-10 5V pins connect through buffers and have no net names; the
 // table gives the SPI-10 signal names from the connector symbol.

@@ -38,6 +38,12 @@ Once the machine runs, you can update the boot flash in the machine itself with 
 `flashrom` utility (see <<_utility_programs_and_demos>>). The FPGA configuration flash is
 only programmed in an external programmer.
 
+IMPORTANT: The boot image (`spiimg`) and the FPGA configuration must be *compatible* with
+each other: the firmware uses the registers and features that the FPGA configuration
+provides. A strict versioning scheme between the two is not established yet, but is
+planned. Until then, take both from the same point in time, ideally the current versions
+of the `upet_roms` and `upet_fpga` repositories, and update both together.
+
 === The boot flash: spiimg
 
 The boot flash contains the `spiimg` file from the `upet_roms` repository. *The same image
