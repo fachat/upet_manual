@@ -1,7 +1,207 @@
 == Assembling the Boards
 
-=== Ulti-PET
-=== Micro-PET
-=== Ultra-CPU
-=== Ultra-Bus
-=== Recommended soldering order
+=== How much assembly do you want to do?
+
+How much work a board is depends on how much of it the PCB house assembles. The options
+range from:
+
+* *fully assembled boards*: everything is in the assembly order, and you only plug in the
+  programmed flash chips,
+* *SMD assembly only*: the PCB house places the surface-mount parts, and you solder the
+  through-hole parts (connectors, sockets, large capacitors),
+* to *full self-assembly*: you order the bare PCB and solder everything yourself.
+
+Which options are possible for a board depends on its production files, see
+<<_what_is_in_the_board_folder>>.
+
+=== Can you solder it yourself?
+
+All boards except the Ultra-CPU from 3.1 on can be soldered by hand with a soldering iron;
+the author has done it. You need practice with fine-pitch SMD packages, though: the FPGA
+and several other chips come in TQFP packages with 0.5 mm pin pitch, and most passive parts
+are 0603.
+
+The Ultra-CPU from 3.1 on uses an FPGA in a *BGA* package. A planned Ulti-PET 2.0, and
+possibly newer Micro-PET revisions, will also need BGA assembly. BGA parts are usually not
+soldered at home: there are videos on the web that show how to do it with a reflow oven or
+hot air, but the author has not tried it and does not intend to. For these boards, have the
+PCB house assemble at least the BGA part, better all SMD parts.
+
+=== Tools
+
+For hand assembly you need:
+
+* a temperature-controlled soldering iron with a fine tip, and a chisel tip for larger joints,
+* thin solder wire and flux (no-clean or rosin), and solder wick for removing bridges,
+* fine tweezers,
+* a magnifier or microscope for placing and inspecting the fine-pitch parts,
+* a multimeter for checking shorts and voltages,
+* isopropyl alcohol and a brush for cleaning off the flux.
+
+=== General assembly rules
+
+. *Check the bare PCB* before you start, and compare it with the revision of the schematic
+  and the interactive BOM you use.
+. *SMD parts first*, while the board is still flat and easy to reach.
+.. Start with the fine-pitch ICs: the FPGA, the CPU and the RAM chips. Align them exactly,
+   tack two opposite corner pins, check the alignment again, then solder all pins and
+   remove bridges with flux and solder wick.
+.. Then the other ICs, then the small passives (resistors, capacitors), then the larger SMD
+   parts (voltage regulators, crystals, electrolytic capacitors).
+. *Through-hole parts* afterwards, from the lowest to the highest: resistors and diodes,
+  IC sockets (including the sockets for the flash chips), small capacitors, transistors,
+  pin headers and jumpers, then the large capacitors and finally the connectors.
+. *Mind the orientation* of all polarised parts: ICs (pin 1 marking), diodes, electrolytic
+  capacitors, sockets, and connectors such as the IDC headers.
+. *Clean the board* from flux, and inspect every IC for bridges and unsoldered pins under
+  magnification.
+. *Check for shorts* with the multimeter before you power the board for the first time: at
+  least between 5V and GND, and between 3.3V and GND, and the FPGA core voltage and GND.
+. Plug in the programmed flash chips last, with pin 1 in the right direction.
+
+The first power-on is described in <<_first_power_on_and_diagnostics>>.
+
+=== Board-specific notes
+
+==== Ultra-CPU
+
+* From 3.1 on the FPGA is a BGA part: order the board with SMD assembly.
+* Two SPI flash chips in sockets: one for the FPGA configuration, one for the firmware.
+* The Ultra-CPU needs a bus board, such as the Ultra-Bus, and an I/O card (PETIO or CBMIO).
+
+==== Ultra-Bus
+
+* The mounting holes and solder jumper JP3 need no parts.
+* Set the jumpers for your configuration, see <<jumper-settings>> and the Ultra-Bus README.
+
+==== PETIO and CBMIO
+
+* The PETIO is a through-hole board; see <<jumper-settings>> for its IEEE488 device mode
+  jumpers. Revision 1.4A is not tested yet.
+* On the CBMIO, do *not* fit RN2 and RN3, see <<_cbmio>>.
+* The CBMIO has its own FPGA, with its own SPI flash chip for the configuration.
+
+==== Micro-PET
+
+* There are no JLCPCB assembly files yet, so plan for SMD assembly by hand, or prepare the
+  BOM and placement files yourself.
+
+==== Ulti-PET
+
+* Expect to solder a number of through-hole parts yourself, as the JLCPCB BOM does not
+  contain all of them (see <<_what_is_in_the_board_folder>>).
+* The I2C controller IC24 is a PCA9665; the schematic still labels it PCF9564.
+* The SIDs go into sockets; fit them after the board has passed its first tests.
+
+
+[[jumper-settings]]
+=== Jumper settings
+
+The table lists the jumpers by function. For each function, it gives the jumper IDs on the
+boards that have it; boards without that function are left out. Pin numbers refer to the
+pin numbers in the schematic, as printed on the board.
+
+// Source: the KiCad schematics of the current board revisions (Ulti-PET 1.3A, Micro-PET 3.x,
+// Ultra-CPU 3.1A, Ultra-Bus 2.x, CBMIO 1.1B, PETIO 1.4A), including the notes printed next
+// to the jumpers, and the board READMEs.
+
+[cols="2,1,6",options="header"]
+|===
+| Board | Jumper | Function and setting
+
+3+h| IEEE488: controller or device
+| Ulti-PET | JP12 | Connects IEEE488 IFC to the output driver that has /RES on its input. Set: a reset of the machine also resets the IEEE488 bus, as on a PET controller. Open: for device mode, where the machine must not drive IFC.
+| | JP13 | Input line shared by tape 2 sense and ATN. 1-2: tape 2 sense (normal). 2-3: ATN input, for device mode.
+| | JP14 | ATN acknowledge (ATNA). 1-2: ATNA disabled (normal). 2-3: ATNA controlled by the tape 2 motor output, for device mode.
+| | JP11 | Connects the tape 2 motor output to the tape 2 port.
+| Micro-PET | JP5 | Reset to IFC, as JP12 on the Ulti-PET.
+| | JP6 | Tape 2 sense or ATN input, as JP13 on the Ulti-PET.
+| | JP10 | ATNA. *Note the reversed order:* 2-3: ATNA disabled (normal). 1-2: ATNA controlled by the tape 2 motor output, for device mode.
+| | JP4 | Connects the tape 2 motor output to the tape 2 port.
+| PETIO | JP5 | Reset to IFC, as JP12 on the Ulti-PET.
+| | JP6 | Tape 2 sense or ATN input, as JP13 on the Ulti-PET.
+| | JP7 | ATNA. 1-2: disabled (normal). 2-3: controlled by the tape 2 motor output, for device mode.
+| | JP4 | Tape 2 motor output.
+
+3+h| Tape
+| Ulti-PET | JP20 | Motor line on the tape 1 header P6. 1-2: the 9V motor supply, as on the card edge connector. 2-3: the TTL-level motor signal.
+| Micro-PET | JP3 | Connects the tape 1 motor output to the tape 1 port.
+| | JP4 | Connects the tape 2 motor output to the tape 2 port.
+| PETIO | JP3 | The PETIO has no 9V, so it cannot drive a real tape motor. This jumper enables the motor signal as an open-collector TTL-level signal.
+
+3+h| User port power
+| Ulti-PET | JP17 | Puts 5V on user port pin 2 (the video pin on the PET). Open: pin 2 is not connected.
+| Micro-PET | JP9 | As JP17 on the Ulti-PET.
+| PETIO | JP11 | As JP17 on the Ulti-PET.
+
+3+h| Audio
+| Ulti-PET | JP15 | Connects the left SID output to the mixer.
+| | JP9 | Connects the right SID output to the mixer.
+| | JP1 | Connects the two SID outputs together, to get the sound of a single SID on both channels. *Only close it if only one SID is fitted!*
+| | JP24, JP16 | DAC outputs (JP24) and the SIDs' external audio inputs (JP16), placed next to each other, so the DAC can be fed into the SIDs' external inputs.
+| Ultra-CPU | JP5 | Connector to pick up the audio signal.
+
+3+h| Real-time clock battery
+| Ultra-CPU | JP15 | Power for the RTC. 1-2: from the CS/A bus (VBUF). 2-3: from the CR2032 coin cell. Open: from an external battery on JP2.
+| | JP2 | Connector for an external coin cell.
+| Ulti-PET | JP3 | Closed: RTC power from the CS/A bus (VBUF).
+| | JP2 | Connector for an external coin cell.
+| Micro-PET | JP2 | Connector for an external coin cell.
+
+3+h| Power
+| Ultra-CPU | JP6 | Puts the board's 3.3V onto the CS/A bus (pin A9).
+| | JP4 | Solder jumper, bridged by default: 5V for the HDMI connector.
+| Ulti-PET | JP6 | Puts the board's 3.3V onto the CS/A bus (pin A9).
+| Ultra-Bus | JP3 | USB PD supply voltage requested from the power supply. Open: 20V. Closed: 15V.
+| | JP18, JP19 | Use 5V from the short bus connector. Without USB-C power this only enables the 3.3V supply. Untested.
+
+3+h| Buttons and FPGA configuration
+| Ultra-CPU | JP7 | Header for external buttons: pin 1 /RES (reset), pin 2 /ABORT, pin 3 GND, pin 4 /NMI. Connect a push button between GND and the line.
+| | JP3 | Close briefly to make the FPGA reload its configuration from the flash.
+| Ulti-PET | JP7 | Button header, as JP7 on the Ultra-CPU.
+| | JP4 | FPGA configuration reload, as JP3 on the Ultra-CPU.
+| Micro-PET | JP7 | Button header, as JP7 on the Ultra-CPU.
+| | JP8 | FPGA configuration reload, as JP3 on the Ultra-CPU.
+| CBMIO | JP1 | FPGA configuration reload, for the CBMIO's own FPGA.
+
+3+h| Video signals between CPU and I/O board
+| Ultra-CPU | JP1 | Connector for the GRAPHIC (character set) and VSYNC (screen interrupt) signals to the PETIO board.
+| PETIO | JP2 | Counterpart of JP1 on the Ultra-CPU; connect the two with a cable.
+
+3+h| LEDs
+| Ulti-PET | JP19 | Connector for the power LED and the shift lock LED.
+| Micro-PET | JP1 | Connector for the power LED.
+
+3+h| Keyboard
+| Ulti-PET | JP26, JP27, JP28, JP29 | Keyboard type for the shift lock circuit: set all four to "Graphics" for an N-type keyboard, or all four to "Business" for a B-type keyboard, as printed on the board.
+
+3+h| I/O address decoding
+| Ulti-PET | JP21 | Solder jumper, bridged 1-2 by default: the on-board I/O is at $E8xx. Normally not changed; only needed to relocate the on-board I/O, for example to test I/O cards on the external bus.
+| PETIO | JP9, JP10 | Address range of the PIAs. By default each PIA uses 16 addresses, although it only has 4 registers. With both jumpers at 1-2, the range is limited to 8 bytes, which leaves the second half free for UARTs. 1-2 should be the default.
+| | JP1 | Address of the I/O area. 1-2: $E8xx. 2-3: $EFxx.
+| | JP8 | "Killer poke" protection.
+
+3+h| Serial
+| Ulti-PET | J11, J13 | USB-to-serial converter to UART 2. The two connectors are next to each other, with pinouts such that jumpers across both connectors connect the converter on the USB-C connector to UART 2.
+
+3+h| Ultra-Bus address map (see <<ultrabus-map>>)
+| Ultra-Bus | JP15 | 64k bus bank for the I/O and ROM windows. 1-2: bank 0. 2-3: bank 2.
+| | JP11 | 2k I/O window in that bank, divided into eight 256-byte slots. 1-2: $9000 (default). 2-3: $C000.
+| | JP10 | 2k Apple II expansion ROM window (/IOSTROBE) in that bank. 1-2: $9800 (default). 2-3: $C800.
+| | JP16 | Source of the 16-byte Apple II /DEVSELECT windows. 1-2: I/O slot 0 (default). 2-3: the CS/A /IOSEL line.
+| | JP17 | Uses I/O slot 2 for the CS/A /IOSEL line. Experimental, untested.
+| | JP14 | 64k bus bank for the RC2014 memory space (/MREQ). 1-2: bank 0. 2-3: bank 6.
+| | JP2 | 64k bus bank for the C64 /ROML ($8000–$9FFF) and /ROMH ($E000–$FFFF). 1-2: bank 1. 2-3: bank 3.
+| | JP9 | Apple II /DMA. Must be set permanently when an Apple II CPU card runs the bus; then the bus addresses bank 0 and maps the Apple II slot I/O to $Cxxx.
+| | JP8 | Experimental, so far unused: connects the Apple II USER1 line to /IOINH, so it can disable the I/O area on the bus.
+
+3+h| Do not change
+| Ultra-CPU | JP16, JP17, JP18, JP19 | Solder jumpers for the HDMI setup. They should not need changing.
+| Ultra-CPU | JP12, JP13 | Unused; reserved for a boot mode selection.
+| Ulti-PET | JP23, JP25 | Unused; reserved for a boot mode selection.
+|===
+
+The boards also have test points (for example PHI2, VPB, /IRQ and the flash select on the
+Ultra-CPU, the fast IEC signals on JP10 of the Ulti-PET, and the ground connection JP1 on the
+Ultra-Bus, for example for an oscilloscope probe); they are not jumpers.
+

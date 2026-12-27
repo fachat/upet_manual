@@ -1,8 +1,159 @@
 == Parts and PCBs
 
-// Sources: README.adoc (Build, FAQs), board READMEs
+// Sources: upet_family/README.adoc (Build, FAQs), board READMEs, the Board folders of the
+// board repositories (JLCPCB production files compared with the KiCad schematics).
+
+This project is open hardware: there are no ready-made boards for sale. The repositories
+contain everything you need to have the boards made by a PCB manufacturer, and to order the
+remaining parts from an electronics distributor.
 
 === Which repositories you need
-=== Ordering PCBs and SMD assembly (JLCPCB)
-=== Ordering the remaining parts (Mouser BOM)
+
+[cols="2,3",options="header"]
+|===
+| System | Board repositories
+
+| Ultra-CPU system
+| `csa_ultracpu` (CPU board), `csa_ultrabus` (bus board), and either `csa_petio` (PET I/O) or
+  `csa_cbmio` (FPGA-based I/O, an Ulti-PET without sound)
+
+| Micro-PET
+| `cbm_micropet`
+
+| Ulti-PET
+| `cbm_ultipet`
+
+| Optional, for all systems
+| `cbm_keyboard`: the UPet keyboard, a PET N-type keyboard replacement
+|===
+
+The FPGA configuration (`upet_fpga`) and the firmware (`upet_roms`) are the same for all
+boards; they are needed to program the flash chips (see <<_programming_the_flash_roms>>).
+
+The easiest way to get everything is to clone the `upet_family` repository and run
+`make clone` in it. This fetches all the other repositories into the right subdirectories.
+
+=== What is in the Board folder
+
+Each board repository has a `Board` folder that contains:
+
+* the *KiCad project and schematics*; the schematics are also provided as PDF in some
+  repositories,
+* the *JLCPCB production files*, usually in `Board/jlcpcb/production_files`:
+** the Gerber files in a zip archive (`GERBER-*.zip`), for making the PCB,
+** the bill of materials (`BOM-*.csv`), with LCSC part numbers for assembly, and
+** the component placement list (`CPL-*.csv`), with the positions of the parts,
+* an *interactive BOM* (`bom/ibom.html`) in most repositories, which you can open in a web
+  browser. It shows where each part goes, and is a great help when you solder the board
+  yourself.
+
+The goal is that the JLCPCB BOM contains *all* parts of a board, so you can order a fully
+assembled board. Not all boards are there yet:
+
+[cols="2,5",options="header"]
+|===
+| Board | State of the production files
+
+| Ultra-CPU
+| All parts are in the JLCPCB BOM.
+
+| Ultra-Bus
+| All parts are in the JLCPCB BOM, except the mounting holes and an open solder jumper,
+  which need no parts.
+
+| CBMIO
+| All parts are in the JLCPCB BOM. Resistor arrays RN2 and RN3 must *not* be fitted
+  (see <<_cbmio>>); they are on the PCB, but not in the BOM.
+
+| PETIO
+| KiCad files only (imported from Eagle), no production files yet. The PETIO uses only
+  through-hole parts that can still be bought new (WDC 65C21 and 65C22 I/O chips), so it is
+  easy to assemble yourself.
+
+| Micro-PET
+| Gerber files and a KiCad BOM export, but no JLCPCB BOM with LCSC part numbers and no
+  placement file yet. You either prepare these yourself, or order the PCB only and assemble
+  it yourself.
+
+| Ulti-PET
+| JLCPCB production files for the current revision 1.3A exist, but are not complete: many
+  through-hole parts
+  (connectors, card edge connectors, switches, crystals, large capacitors, modules) have no
+  LCSC part number, and some parts of the current revision, for example those of the shift
+  lock circuit, are missing from the BOM. Order those parts separately, or add them to the
+  assembly order yourself.
+|===
+
+=== Ordering PCBs and assembly at JLCPCB
+
+. Upload the Gerber zip file to the PCB manufacturer, and select the board options (layer
+  count and thickness are in the Gerber files; use the defaults unless the board README
+  says otherwise).
+. If you want the board assembled, enable assembly and upload the BOM and CPL files.
+. Check the part list the manufacturer shows. Parts may be out of stock or obsolete; replace
+  them with equivalent parts, or leave them out and solder them yourself.
+. Check the placement preview carefully, especially the orientation of ICs, diodes,
+  electrolytic capacitors and connectors. Rotations in the placement files do not always
+  match the manufacturer's part library.
+
+The project uses JLCPCB, but any other manufacturer that accepts Gerber, BOM and placement
+files can be used; you may then need to adapt the part numbers.
+
+=== Parts to source separately
+
+Some parts cannot, or should not, be assembled by the PCB house. Order them from an
+electronics distributor:
+
+[cols="2,5",options="header"]
+|===
+| Board | Parts to source separately
+
+| Ultra-Bus
+| Nothing: all parts are in the JLCPCB BOM.
+
+| Ultra-CPU, CBMIO
+| Only the *SPI flash chips* (8-pin DIP). The board gets sockets for them; you program the
+  chips in an external programmer and plug them in (see <<_programming_the_flash_roms>>).
+  The Ultra-CPU needs two: one for the FPGA configuration and one for the firmware. The
+  CBMIO needs one for its own FPGA configuration.
+
+| PETIO
+| All parts, as there are no assembly files. The PETIO has no flash chips.
+
+| Micro-PET
+| The SPI flash chips, and all parts that are not in your assembly order. Without JLCPCB
+  production files, that is potentially every part.
+
+| Ulti-PET
+| The SPI flash chips, the through-hole parts not in the JLCPCB BOM (see above), the two
+  SIDs (original chips or a replacement), the Ethernet breakout board (or the WiFi board),
+  the SD card adapter, and optionally speakers (the author uses Visaton K40SQ).
+|===
+
+*Mouser BOMs.* Some repositories still contain a BOM spreadsheet with Mouser part numbers
+(`*-bom.xlsx`). These are most likely outdated, as they were made for older board
+revisions. If you want to order from Mouser or another distributor, recreate the list from
+the current JLCPCB BOM or the KiCad schematic, and remove the parts that the PCB house
+assembles, so you do not order them twice.
+
 === Costs
+
+These are the prices of the author's latest orders at JLCPCB, including the assembly by
+the PCB house. Prices change over time, and depend on the number of boards, the parts
+available, and shipping and taxes.
+
+[cols="2,2,2,4",options="header"]
+|===
+| Board | 5 PCBs | 2 boards assembled | Notes
+
+| Ultra-CPU 3.1A | 38.55 € | 245.30 € |
+| CBMIO 1.1A | 11.51 € | 141.97 € |
+| Ultra-Bus | 14.48 € | 115.95 € |
+| Ulti-PET | 60.69 € | 239.26 € | Partial assembly only; the remaining parts come on top
+| UPet keyboard | 16.40 € | 72.24 € | Key switches and keycaps must be bought separately
+|===
+
+The SPI flash chips, and the parts that the PCB house does not assemble, come on top. As
+a comparison: with parts from Mouser for self-assembly, earlier revisions came to about
+$300–350 plus tax for the Ulti-PET, and about $170 plus tax for the Micro-PET, plus the
+PCBs.
