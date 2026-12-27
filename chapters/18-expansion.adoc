@@ -58,9 +58,10 @@ The slot types:
 
 | RC2014
 | A Z80-style bus with /RD and /WR instead of R/-W and a clock, but there are cards using
-  65xx/68xx chips, such as the 6850 serial card. Cards that need timing on the select lines
-  work in one specific RC2014 slot only. On revision 1.0A, one RC2014 slot can be jumpered
-  to RC6502.
+  65xx/68xx chips, such as the 6850 serial card. In the current revisions, /RD, /WR, /IOREQ
+  and /MREQ are qualified with Phi2 on all RC2014 slots, so cards that need this timing work
+  in every slot; on earlier revisions only in one specific slot. On revision 1.0A, one RC2014
+  slot can be jumpered to RC6502.
 
 | C64
 | One C64 expansion slot, from revision 2.0B.
@@ -71,6 +72,46 @@ The slot types:
 
 The Ultra-Bus maps the Apple II, RC2014 and C64 slots into the 1 MB address space of the
 CS/A bus. Jumpers select where; see <<jumper-settings>> for the jumper IDs.
+
+*Overview by bank.* The 1 MB bus address space consists of sixteen 64k banks. On the
+Ultra-CPU and Ulti-PET, bus bank _n_ is CPU bank $10 + _n_; for example, bus address
+$018000 is $118000 for the CPU.
+
+[cols="1,5,3",options="header"]
+|===
+| Bus bank | Can be used for | Jumper setting
+
+| 0
+| I/O and expansion ROM windows (Apple II slots, RC2014 I/O, C64 I/O1/I/O2), at $9000–$9FFF or $C000–$CFFF, see below. Also the bank that Apple II DMA accesses go to.
+| JP15 = 1-2
+
+| 0
+| RC2014 memory space (/MREQ)
+| JP14 = 1-2
+
+| 1
+| C64 expansion port ROMs: /ROML at $8000–$9FFF, /ROMH at $E000–$FFFF
+| JP2 = 1-2
+
+| 2
+| I/O and expansion ROM windows, as for bank 0
+| JP15 = 2-3
+
+| 3
+| C64 expansion port ROMs, as for bank 1
+| JP2 = 2-3
+
+| 6
+| RC2014 memory space (/MREQ)
+| JP14 = 2-3
+
+| 4, 5, 7–15
+| Not used by the Ultra-Bus slots; free for memory on CS/A cards
+|
+|===
+
+Make sure the RC2014 memory, the C64 ROMs and the I/O windows do not end up in the same
+place as memory on CS/A cards, or as each other.
 
 *I/O and ROM windows.* JP15 selects a 64k bank on the bus: bank 0 (1-2) or bank 2 (2-3).
 Inside this bank, two 2k windows are used:
@@ -106,19 +147,6 @@ The 2k I/O window is divided into eight 256-byte slots:
 With JP11 = 2-3, the same slots are at $C000–$C7FF. With JP16 = 2-3, the Apple II
 /DEVSELECT windows come from the CS/A /IOSEL space instead of slot 0.
 
-*Memory.*
-
-[cols="1,2,2,4",options="header"]
-|===
-| Jumper | 1-2 | 2-3 | Use
-
-| JP14 | bank 0 | bank 6 | 64k bank for the RC2014 memory space (/MREQ)
-| JP2 | bank 1 | bank 3 | 64k bank for the C64 expansion port ROMs. /ROML is the fifth 8k block ($8000–$9FFF), /ROMH the seventh ($E000–$FFFF) of that bank
-|===
-
-On the Ultra-CPU and Ulti-PET, bus bank _n_ is CPU bank $10 + _n_. For example, with JP2 =
-1-2 the C64 /ROML area appears at $118000–$119FFF for the CPU.
-
 // TODO(verify): which 16-byte window of slot 0 belongs to which Apple II slot.
 
 === Using Apple II, RC2014 and C64 cards
@@ -128,7 +156,8 @@ With a CS/A CPU such as the Ultra-CPU or the Ulti-PET:
 * Choose the windows in <<ultrabus-map>> so that they do not overlap with memory on other
   bus cards.
 * With the bus window ($e804), the I/O window at $9xxx (or $Cxxx) of bus bank 0 can be
-  mapped into CPU bank 0, so PET programs can reach the cards directly.
+  mapped into CPU bank 0, so PET programs can reach the cards directly. On the current
+  Ulti-PET, take care when /IOSEL is involved, see <<_avoiding_io_conflicts>>.
 Example from the cheat sheet: an RC2014 card, in I/O slot 6, appears at $96xx
 after mapping the $9xxx bus window into bank 0:
 
@@ -156,5 +185,17 @@ CPU is *not* supported.
 CS/A cards used with the Ultra-CPU or the Ulti-PET must not overlap the I/O ranges that
 are already used on the board (see <<io-map>>). Check the address jumpers of every card
 against that table before plugging it in.
+
+*The Ulti-PET's own I/O on /IOSEL.* On the current Ulti-PET, the on-board I/O chips are
+selected with the same /IOSEL bus line as I/O cards on the bus, so they also occupy the
+/IOSEL address space. This matters only where /IOSEL is used for mapping:
+
+* on the Ultra-Bus, when JP16 is set to 2-3, so the Apple II /DEVSELECT windows come from
+  /IOSEL, or when JP17 maps /IOSEL into I/O slot 2, and
+* when bit 2 of the bus window register $e804 maps the $9xxx window to /IOSEL instead of
+  /MEMSEL.
+
+Future Ulti-PET versions with a larger FPGA and more I/O pins will separate the on-board
+I/O from the bus.
 
 The CS/A connector pinout is in <<_connector_pinouts>>.

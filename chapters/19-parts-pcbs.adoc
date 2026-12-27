@@ -27,6 +27,10 @@ remaining parts from an electronics distributor.
 | `cbm_keyboard`: the UPet keyboard, a PET N-type keyboard replacement
 |===
 
+IMPORTANT: Before you build a board, check the issues in its GitHub repository for known
+problems and fixes. They may not be in this manual yet. See also
+<<_board_revisions_and_known_issues>>.
+
 The FPGA configuration (`upet_fpga`) and the firmware (`upet_roms`) are the same for all
 boards; they are needed to program the flash chips (see <<_programming_the_flash_roms>>).
 
@@ -71,9 +75,12 @@ assembled board. Not all boards are there yet:
   easy to assemble yourself.
 
 | Micro-PET
-| Gerber files and a KiCad BOM export, but no JLCPCB BOM with LCSC part numbers and no
-  placement file yet. You either prepare these yourself, or order the PCB only and assemble
-  it yourself.
+| For revision 3.1A: the Gerber files (`Board/production/micropet_v3.zip`), the placement
+  file (`Board/production/positions.csv`), and the BOM spreadsheet
+  `Board/bom/micropet_v3.1a-bom.xlsx`, which has Mouser part numbers for all parts and
+  JLCPCB part numbers for the SMD parts. Use the spreadsheet as the BOM for SMD assembly;
+  the through-hole parts are not in the assembly order. (The `bom.csv` files in the
+  repository have no LCSC part numbers and are not meant for the assembly order.)
 
 | Ulti-PET
 | JLCPCB production files for the current revision 1.3A exist, but are not complete: many
@@ -121,8 +128,9 @@ electronics distributor:
 | All parts, as there are no assembly files. The PETIO has no flash chips.
 
 | Micro-PET
-| The SPI flash chips, and all parts that are not in your assembly order. Without JLCPCB
-  production files, that is potentially every part.
+| The SPI flash chips, the through-hole parts (for example the connectors, card edge
+  connectors and the 74LS641 IEEE488 drivers), the SD card adapter and the Ethernet breakout
+  board, and all SMD parts that are not in your assembly order.
 
 | Ulti-PET
 | The SPI flash chips, the through-hole parts not in the JLCPCB BOM (see above), the two

@@ -40,8 +40,9 @@ For hand assembly you need:
 
 === General assembly rules
 
-. *Check the bare PCB* before you start, and compare it with the revision of the schematic
-  and the interactive BOM you use.
+. *Check the known issues* in the board's GitHub repository before you start.
+. *Check the bare PCB*, and compare it with the revision of the schematic and the
+  interactive BOM you use.
 . *SMD parts first*, while the board is still flat and easy to reach.
 .. Start with the fine-pitch ICs: the FPGA, the CPU and the RAM chips. Align them exactly,
    tack two opposite corner pins, check the alignment again, then solder all pins and
@@ -83,8 +84,8 @@ The first power-on is described in <<_first_power_on_and_diagnostics>>.
 
 ==== Micro-PET
 
-* There are no JLCPCB assembly files yet, so plan for SMD assembly by hand, or prepare the
-  BOM and placement files yourself.
+* The JLCPCB files for 3.1A cover the SMD parts only (see <<_what_is_in_the_board_folder>>);
+  plan to solder the through-hole parts yourself.
 
 ==== Ulti-PET
 
@@ -125,8 +126,8 @@ pin numbers in the schematic, as printed on the board.
 
 3+h| Tape
 | Ulti-PET | JP20 | Motor line on the tape 1 header P6. 1-2: the 9V motor supply, as on the card edge connector. 2-3: the TTL-level motor signal.
-| Micro-PET | JP3 | Connects the tape 1 motor output to the tape 1 port.
-| | JP4 | Connects the tape 2 motor output to the tape 2 port.
+| Micro-PET | JP3 | The Micro-PET has no 9V. JP3 connects the TTL-level motor signal of tape 1 to the tape 1 port.
+| | JP4 | Connects the TTL-level motor signal of tape 2 to the tape 2 port.
 | PETIO | JP3 | The PETIO has no 9V, so it cannot drive a real tape motor. This jumper enables the motor signal as an open-collector TTL-level signal.
 
 3+h| User port power
@@ -135,8 +136,8 @@ pin numbers in the schematic, as printed on the board.
 | PETIO | JP11 | As JP17 on the Ulti-PET.
 
 3+h| Audio
-| Ulti-PET | JP15 | Connects the left SID output to the mixer.
-| | JP9 | Connects the right SID output to the mixer.
+| Ulti-PET | JP15 | Enables a 1k pull-down resistor on the audio output of the left SID.
+| | JP9 | Enables a 1k pull-down resistor on the audio output of the right SID. As on the C64, whether the pull-downs are needed depends on the SID type (old 6581 or newer 8580).
 | | JP1 | Connects the two SID outputs together, to get the sound of a single SID on both channels. *Only close it if only one SID is fitted!*
 | | JP24, JP16 | DAC outputs (JP24) and the SIDs' external audio inputs (JP16), placed next to each other, so the DAC can be fed into the SIDs' external inputs.
 | Ultra-CPU | JP5 | Connector to pick up the audio signal.
@@ -154,6 +155,7 @@ pin numbers in the schematic, as printed on the board.
 | Ulti-PET | JP6 | Puts the board's 3.3V onto the CS/A bus (pin A9).
 | Ultra-Bus | JP3 | USB PD supply voltage requested from the power supply. Open: 20V. Closed: 15V.
 | | JP18, JP19 | Use 5V from the short bus connector. Without USB-C power this only enables the 3.3V supply. Untested.
+| PETIO | JP8 | Supplies power (VCC and GND) to external circuits.
 
 3+h| Buttons and FPGA configuration
 | Ultra-CPU | JP7 | Header for external buttons: pin 1 /RES (reset), pin 2 /ABORT, pin 3 GND, pin 4 /NMI. Connect a push button between GND and the line.
@@ -167,19 +169,19 @@ pin numbers in the schematic, as printed on the board.
 3+h| Video signals between CPU and I/O board
 | Ultra-CPU | JP1 | Connector for the GRAPHIC (character set) and VSYNC (screen interrupt) signals to the PETIO board.
 | PETIO | JP2 | Counterpart of JP1 on the Ultra-CPU; connect the two with a cable.
+| CBMIO | J4 | Counterpart of JP1 on the Ultra-CPU, for the GRAPHIC and VSYNC signals; connect the two with a cable.
 
 3+h| LEDs
 | Ulti-PET | JP19 | Connector for the power LED and the shift lock LED.
 | Micro-PET | JP1 | Connector for the power LED.
 
 3+h| Keyboard
-| Ulti-PET | JP26, JP27, JP28, JP29 | Keyboard type for the shift lock circuit: set all four to "Graphics" for an N-type keyboard, or all four to "Business" for a B-type keyboard, as printed on the board.
+| Ulti-PET | JP26, JP27, JP28, JP29 | Keyboard type for the on-board soft shift lock circuit, which is used with keyboards other than the UPet keyboard: set all four to "Graphics" for an N-type keyboard, or all four to "Business" for a B-type keyboard, as printed on the board. Not needed with the UPet keyboard. This circuit will be retired in future versions.
 
 3+h| I/O address decoding
 | Ulti-PET | JP21 | Solder jumper, bridged 1-2 by default: the on-board I/O is at $E8xx. Normally not changed; only needed to relocate the on-board I/O, for example to test I/O cards on the external bus.
 | PETIO | JP9, JP10 | Address range of the PIAs. By default each PIA uses 16 addresses, although it only has 4 registers. With both jumpers at 1-2, the range is limited to 8 bytes, which leaves the second half free for UARTs. 1-2 should be the default.
 | | JP1 | Address of the I/O area. 1-2: $E8xx. 2-3: $EFxx.
-| | JP8 | "Killer poke" protection.
 
 3+h| Serial
 | Ulti-PET | J11, J13 | USB-to-serial converter to UART 2. The two connectors are next to each other, with pinouts such that jumpers across both connectors connect the converter on the USB-C connector to UART 2.

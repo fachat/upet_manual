@@ -1,5 +1,93 @@
 == Programming the Flash ROMs
 
+// Sources: upet_family/README.adoc (FAQs), upet_roms README and Makefile, upet_fpga README
+// and the .bin files in the upet_fpga repository, the board BOMs.
+
+The boards have no ROM chips to program. Instead, each board with an FPGA has two SPI flash
+chips in 8-pin DIP sockets:
+
+* the *FPGA configuration flash*, from which the FPGA loads its logic on power-on, and
+* the *boot flash*, with the CPU boot code and all ROM images (the "spiimg").
+
+The CBMIO board has only one flash chip, for the configuration of its own FPGA. The PETIO
+and the Ultra-Bus have none.
+
+=== The flash chips
+
+The BOMs specify the SST25VF080B, an 8 Mbit (1 MB) SPI flash in a DIP-8 package. Other 4 or
+8 Mbit SPI flash chips may work, but your mileage may vary. The configuration of the
+Spartan 6 XC6SLX9 needs more than 2.7 Mbit, and that of the larger XC6SLX25 on the
+Ultra-CPU 3.x about 6.4 Mbit, so use an 8 Mbit chip there.
+
+=== Programming the chips
+
+You need an EPROM programmer that supports SPI flash chips; any recent universal
+programmer should do.
+
+. Select the exact chip type in the programmer software.
+. Load the image file as a binary file, and write it from address 0.
+. Let the programmer verify the chip.
+. Label the chip ("FPGA" or "BOOT"), so you do not mix them up.
+. Insert it into the right socket on the board, with pin 1 in the right direction, while the
+  board is switched off.
+
+// TODO(verify): which socket is which on each board. On the Ultra-CPU, U$4 is the boot flash
+// (test point JP10 "/NFLASH (boot)"), so U$18 is the FPGA configuration flash.
+
+Once the machine runs, you can update the boot flash in the machine itself with the
+`flashrom` utility (see <<_utility_programs_and_demos>>). The FPGA configuration flash is
+only programmed in an external programmer.
+
+=== The boot flash: spiimg
+
+The boot flash contains the `spiimg` file from the `upet_roms` repository. *The same image
+supports all boards*, from the CPLD-based ones up to the newest Ultra-CPU 3.1A, so there is
+only one file to program, whatever board you have.
+
+You can use the `spiimg` file in the repository, or build it yourself by running `make` in
+the `upet_roms` repository (see <<_building_fpga_and_firmware_from_source>>). The build
+downloads the necessary ROM images and sub-repositories from the internet, builds the boot
+loader, and combines everything into one image. Its layout is described in
+<<_spi_flash_layout>>.
+
 === The FPGA configuration flash
-=== The firmware (boot) flash
-=== Which image for which board revision
+
+The FPGA configuration is specific to the board and its revision, because the pinout of the
+FPGA differs between them. The ready-built configuration images are in the `upet_fpga`
+repository:
+
+[cols="2,3",options="header"]
+|===
+| Board revision | Configuration image
+
+| Micro-PET 3.0B | `micropet30b.bin`
+| Micro-PET 3.1A | `micropet31a.bin`
+| Ulti-PET 1.2A | `ultipet12a.bin`
+| Ulti-PET 1.3A | `ultipet13a.bin`
+| Ulti-PET 1.3A with HDMI adapter board | `ultipet13ahdmi.bin`
+| Ultra-CPU 1.4A | `ultracpu14a.bin`
+| Ultra-CPU 2.0A | `ultracpu20a.bin`
+| Ultra-CPU 2.1A | `ultracpu21a.bin`
+| Ultra-CPU 3.0A | `ultracpu30a.bin`
+| Ultra-CPU 3.1A | `ultracpu31a.bin`
+| CBMIO | `petio.bin`, in the `cbmio` subdirectory of `upet_fpga` (the `csa_cbmio` repository, fetched with `make clone`)
+|===
+
+*Board revisions in between.* If your board has a revision number between two available
+images, use the image of the *older* revision. A board revision without its own image has the
+same FPGA pinout as the revision before it. For example, an Ultra-CPU 2.0B uses
+`ultracpu20a.bin`.
+
+The CPLD-based boards (Micro-PET 1.x and 2.x, Ultra-CPU up to 1.2B) have no configuration
+flash: their CPLD is programmed directly through its JTAG connector.
+
+After changing the configuration flash, either power-cycle the board, or close the FPGA
+configuration reload jumper briefly (see <<jumper-settings>>).
+
+=== Building your own configuration
+
+The configuration is built with Xilinx WebISE 14.7, the last version that supports the
+Spartan 6. The `upet_fpga` repository contains a ready-made WebISE project (`.xise`) for each
+board; open it and generate the programming file. The `mkbins.sh` script then converts the
+result into the `.bin` file for the flash chip. See
+<<_building_fpga_and_firmware_from_source>>.
