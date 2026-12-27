@@ -58,7 +58,8 @@ For hand assembly you need:
   magnification.
 . *Check for shorts* with the multimeter before you power the board for the first time: at
   least between 5V and GND, and between 3.3V and GND, and the FPGA core voltage and GND.
-. Plug in the programmed flash chips last, with pin 1 in the right direction.
+. Insert the CPU, the programmed flash chips and the coin cell last, with pin 1 (or the
+  polarity) in the right direction.
 
 The first power-on is described in <<_first_power_on_and_diagnostics>>.
 
@@ -68,6 +69,8 @@ The first power-on is described in <<_first_power_on_and_diagnostics>>.
 
 * From 3.1 on the FPGA is a BGA part: order the board with SMD assembly.
 * Two SPI flash chips in sockets: one for the FPGA configuration, one for the firmware.
+* The W65C816S CPU goes into its PLCC socket, and a CR2032 coin cell into the holder for the
+  real-time clock (with JP15 at 2-3, see <<jumper-settings>>).
 * The Ultra-CPU needs a bus board, such as the Ultra-Bus, and an I/O card (PETIO or CBMIO).
 
 ==== Ultra-Bus
@@ -83,6 +86,10 @@ The first power-on is described in <<_first_power_on_and_diagnostics>>.
 * The CBMIO has its own FPGA, with its own SPI flash chip for the configuration.
 
 ==== Micro-PET
+
+* The coin cell for the real-time clock does not fit on the board: mount a CR2032 holder
+  outside the board, for example in the case, and connect it with a cable to JP2. Mind the
+  polarity.
 
 * The JLCPCB files for 3.1A cover the SMD parts only (see <<_what_is_in_the_board_folder>>);
   plan to solder the through-hole parts yourself.

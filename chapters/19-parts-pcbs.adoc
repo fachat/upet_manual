@@ -109,7 +109,16 @@ files can be used; you may then need to adapt the part numbers.
 === Parts to source separately
 
 Some parts cannot, or should not, be assembled by the PCB house. Order them from an
-electronics distributor:
+electronics distributor.
+
+JLCPCB does not stock the WDC chips. Wherever a board uses one, the JLCPCB BOM contains
+only the socket in its place, as for the flash chips, and you buy the chip separately:
+
+* the *W65C816S CPU* (PLCC44) on all CPU boards (Micro-PET, Ulti-PET, Ultra-CPU),
+* the *W65C21 PIAs* and *W65C22 VIAs* on the Micro-PET (PLCC44) and the Ulti-PET (DIP-40),
+  and on the PETIO.
+
+WDC chips are available from the usual distributors, for example Mouser.
 
 [cols="2,5",options="header"]
 |===
@@ -118,24 +127,32 @@ electronics distributor:
 | Ultra-Bus
 | Nothing: all parts are in the JLCPCB BOM.
 
-| Ultra-CPU, CBMIO
-| Only the *SPI flash chips* (8-pin DIP). The board gets sockets for them; you program the
-  chips in an external programmer and plug them in (see <<_programming_the_flash_roms>>).
-  The Ultra-CPU needs two: one for the FPGA configuration and one for the firmware. The
-  CBMIO needs one for its own FPGA configuration.
+| Ultra-CPU
+| The W65C816S CPU, the two *SPI flash chips* (8-pin DIP), one for the FPGA configuration
+  and one for the firmware, and a *CR2032 coin cell* for the real-time clock (the holder is
+  in the assembly order). The board gets sockets for the flash chips; you program them in
+  an external programmer and plug them in (see <<_programming_the_flash_roms>>).
+
+| CBMIO
+| Only one SPI flash chip (8-pin DIP), for the configuration of its own FPGA.
 
 | PETIO
 | All parts, as there are no assembly files. The PETIO has no flash chips.
 
 | Micro-PET
-| The SPI flash chips, the through-hole parts (for example the connectors, card edge
+| The WDC chips (CPU, PIAs, VIA), the SPI flash chips, a CR2032 coin cell with a holder for the real-time
+  clock, the through-hole parts (for example the connectors, card edge
   connectors and the 74LS641 IEEE488 drivers), the SD card adapter and the Ethernet breakout
-  board, and all SMD parts that are not in your assembly order.
+  board, and all SMD parts that are not in your assembly order. There is not enough space
+  on the board for the coin cell, so its holder is mounted outside the board and connected
+  with a cable to JP2.
 
 | Ulti-PET
-| The SPI flash chips, the through-hole parts not in the JLCPCB BOM (see above), the two
+| The WDC chips (CPU, PIAs, VIAs), the SPI flash chips, the through-hole parts not in the JLCPCB BOM (see above), the two
   SIDs (original chips or a replacement), the Ethernet breakout board (or the WiFi board),
-  the SD card adapter, and optionally speakers (the author uses Visaton K40SQ).
+  the SD card adapter, and optionally speakers (the author uses Visaton K40SQ). On the 1.3A,
+  the real-time clock is powered from the bus (JP3) or from an external coin cell on JP2;
+  later versions will need a coin cell for it.
 |===
 
 *Mouser BOMs.* Some repositories still contain a BOM spreadsheet with Mouser part numbers
