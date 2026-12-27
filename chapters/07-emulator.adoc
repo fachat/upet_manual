@@ -54,10 +54,159 @@ menu options 1, 2, 4, 6 and 8 are mapped this way.
 This does not apply to the emulated USB keyboard (see <<emu-usb>>), which sends the keys by
 their position, like a real one.
 
+[[emu-menu]]
+=== The emulator menu
+
+kbd:[Ctrl+P] pauses the emulation and opens the emulator menu. It appears in the display window
+and in the terminal at the same time, and you can use it from either of them. Press the key of
+an entry, or select it with the cursor keys and kbd:[RETURN]. kbd:[Ctrl+P] or kbd:[Esc] continues
+the emulation.
+
+[cols="1,5",options="header"]
+|===
+| Key | Function
+
+| kbd:[t] | Switch the trace mode on or off. The trace is written to the log file (`upet.log`)
+| kbd:[h] | Open the page with the hardware options (see <<emu-hardware>>)
+| kbd:[u] | Switch the keys between the USB and the PET keyboard (only with `-U`, see <<emu-usb>>)
+| kbd:[d] | Unplug the USB port, or plug it in again (only with `-U`)
+| kbd:[c] | Continue the emulation
+| kbd:[m] | Open the monitor (see <<emu-monitor>>)
+| kbd:[r] | Restart the emulator with the current settings
+| kbd:[z] | Reset only the emulated CPU. The memory contents are kept
+| kbd:[s] | Save the system options (see <<emu-saved-options>>)
+| kbd:[l] | Load the saved system options again
+| kbd:[Shift+R] | Reset the settings to the defaults
+| kbd:[x] | Exit the emulator
+|===
+
+Settings show their current value, and the menu stays open when you change them.
+
+The emulated machine never sees kbd:[Ctrl+P]. If you need this key there, select another one for
+the menu with the `-e` (`--escape-char`) option, for example `-e o` for kbd:[Ctrl+O].
+
+The other emulators of the package have the same menu, without the hardware and USB entries:
+`xcbm8032` and `xcsa` in the window and in the terminal, and `xcbm64`, which has no window, in the
+terminal only.
+
+[[emu-saved-options]]
+==== Saving the options
+
+kbd:[s] in the menu saves these system options:
+
+* the hardware options (`-H`), except for the start time of the clock (`RTC=`)
+* the breakpoints of the monitor, including the disabled ones
+* the trace mode (`-t`)
+* the key that opens the menu (`-e`)
+
+The emulator loads them at the next start, before it evaluates the command line. An option on the
+command line therefore overrides the saved one, but only for this run, unless you save again. For
+example, start the emulator once with
+
+----
+xupet -H EXTRAM
+----
+
+and save the options. From then on, the extended RAM is there at each start, even without the
+option. To remove it for good, start with `-H -EXTRAM` or switch it off in the menu, and then save.
+
+NOTE: `-t` toggles the trace mode. If it has been saved as on, `-t` switches it off.
+
+ROM files, disk and SD card images, and the devices plugged in with `-U` are not saved.
+
+kbd:[Shift+R] sets all of these options to their defaults, and deletes the breakpoints. The saved
+options do not change until you save again, so kbd:[l] brings them back.
+
+The options are stored in the text file `~/.config/xcbm/upet.conf`, or in the `xcbm` directory
+below `$XDG_CONFIG_HOME` if this is set. `--config=<file>` uses another file, for example to keep
+several configurations. `--no-config` ignores the saved options for one run.
+
+==== Restarting the emulator
+
+kbd:[r] ends the emulator and starts it again with the same command line. The current settings
+are kept, even if they have not been saved. For this restart, they override both the saved options
+and the command line. This is the way to use changed hardware options. If you have compiled a new
+version of the emulator in the meantime, the new version is started.
+
+[[emu-monitor]]
+=== The emulator's monitor
+
+The emulator has its own machine language monitor. Unlike Supermon816 (see
+<<_machine_language_monitors>>), it does not run on the emulated machine, but stops it and looks at
+it from the outside. So it also works when the emulated machine has crashed.
+
+kbd:[m] in the menu opens the monitor in the window and in the terminal. All output goes to both,
+and you can type commands in either of them. The prompt shows the CPU and the current bank:
+
+----
+main/cpu: mem e000 e01f
+----
+
+Addresses are hexadecimal; for a decimal address, put a `.` in front of it. With a label file of the
+xa65 assembler (`-l <file>`), you can also use the names of the labels.
+
+[cols="2,4",options="header"]
+|===
+| Command | Function
+
+| `mem <from> [<to>]` | Show memory
+| `dis [+mx\|-mx] <from> [<to>]` | Disassemble. `+` or `-` with `m` and `x` sets or clears the M and X flags, which select the size of the operands
+| `reg` | Show the CPU registers
+| `bank [<name>]` | Select the bank for the other commands, or list the banks. `cpu` is the memory as the CPU sees it, and `ram` is the memory behind it, before the bank mapping
+| `break <addr> [<name>]` | Set a breakpoint in the current bank
+| `break` | List the breakpoints with their numbers
+| `disable <number>` | Disable a breakpoint, but keep it in the list
+| `enable <number>` | Enable it again
+| `delete <number>` | Delete a breakpoint
+| `step [<count>]` | Execute one instruction, or the given (decimal) number of them
+| `help` | List the commands
+| `c` | Leave the monitor and continue the emulation
+| `x` | Exit the emulator
+|===
+
+`disable`, `enable` and `delete` also take several numbers, or `all`. An empty line repeats the
+last command, for example to show the next part of the memory, or to execute the next instruction.
+
+In the window, you can edit the line with the cursor keys, kbd:[Home], kbd:[End], kbd:[Backspace]
+and kbd:[Delete]. The cursor up and down keys bring back previous commands, kbd:[Page Up] and
+kbd:[Page Down] scroll through the output, kbd:[Esc] clears the line, and kbd:[Ctrl+P] leaves the
+monitor.
+
+==== Breakpoints and single step
+
+The emulation stops before the instruction at the breakpoint is executed. The monitor then opens by
+itself, and shows the registers and this instruction. The same happens after `step`:
+
+----
+main/cpu: break e442 irq
+  1  enabled   cpu  0e442  irq
+main/cpu: c
+: 0e442 Ae000 X0000 Y0008 S01f1 D0000 B00 nvMXdIZC E 48           pha
+main/cpu: step 2
+: 0e443 Ae000 X0000 Y0008 S01f0 D0000 B00 nvMXdIZC E 8a           txa
+: 0e444 Ae000 X0000 Y0008 S01f0 D0000 B00 nvMXdIZC E 48           pha
+main/cpu:
+----
+
+After the address, the line shows the registers A, X, Y, S, D and B (the data bank), the status flags
+(upper case letters are set), the CPU mode (`E` for emulation, `N` for native), and the
+instruction.
+
+A breakpoint in the bank `cpu` is for the address the CPU uses, including the bank byte, such as
+`break 12345` for $2345 in bank 1. A breakpoint in the bank `ram` is for a place in the memory,
+and stops the CPU at whatever address this memory is mapped.
+
+[[emu-hardware]]
 === Hardware options
 
 The `-H` (`--hardware`) option of `xupet` selects hardware details to simulate. It takes a
 comma separated list; prefix an entry with `-` to switch it off again (`+` switches it on).
+
+You can also switch the options on or off in the emulator menu, on the page that kbd:[h] opens. As
+most of the hardware can only be set up when the emulator starts, a change is used after a
+restart. The menu marks such options with `(after restart)`. kbd:[r] on the same page restarts the
+emulator, and kbd:[Esc] goes back to the main menu. To keep the change for the next time, save the
+options (see <<emu-saved-options>>).
 
 [cols="1,4",options="header"]
 |===
@@ -71,6 +220,9 @@ comma separated list; prefix an entry with `-` to switch it off again (`+` switc
 | `REALCLK` | Let the real time clock run on the host clock instead of the emulated time. It then keeps in step with the host clock even when the emulator runs slower or faster than real time. Timing tests of the RTC against the emulated machine (such as the burn-in RTC test) need the emulated time, and fail with `REALCLK`
 | `EXTRAM` | Simulate the extended RAM of the Ultra-CPU 3.0A: 512k of extended fast RAM in banks $20–$27 and 512k of extended video RAM in banks $28–$2f, which $e802 and $e80b also map with the values $40–$5f. Without it, banks $20–$2f are a copy of banks $00–$0f, as on the other boards
 | `USB` | The MAX3421E USB host controller is on the board. This is the default, with nothing plugged in. Use `-USB` to remove it. The devices are plugged in with the `-U` option (see <<emu-usb>>)
+| `I2C` | The I2C controller at $e80c–$e80f is fitted, as in the Ultra-CPU 3.0A. This is the default; use `-I2C` to remove it. It is not available with `CPLD`
+| `I2CSWITCH` | The I2C buses are behind a TCA9548A I2C switch at address $70. This is the default. With `-I2CSWITCH`, all I2C devices are on a single bus
+| `HDMI` | A monitor is connected to the HDMI port, and its data can be read through I2C (bus 3 of the switch). This is the default; use `-HDMI` to unplug it
 |===
 
 With `CPLD`, the emulator also uses the timing of the 12.5 MHz system (see above). The
@@ -119,7 +271,8 @@ USB works in the boot menu and in BASIC 4, but not in BASIC 1 and 2. See
 ==== Emulated keyboard and mouse
 
 With `-U kbd`, all keys go to the USB keyboard, from the window as well as from the terminal,
-and the PET keyboard matrix does not see them. The keys are sent by their position. As the
+and the PET keyboard matrix does not see them. Only the key for the emulator menu
+(kbd:[Ctrl+P]) is not passed on. The keys are sent by their position. As the
 driver in the firmware uses the US layout, kbd:[Y] and kbd:[Z] are swapped on a German keyboard,
 for example. There is no key repeat, as the driver does not implement it.
 
@@ -127,12 +280,13 @@ With `-U mouse`, click into the window to capture the mouse. This first click is
 The driver in the firmware turns movements into cursor keys, and the left button into
 kbd:[RETURN]. The mouse is not used in the boot menu.
 
-These keys control the USB emulation. In the window they are found by their position on a US
+These keys control the USB emulation. The entries of the emulator menu work in the window and in
+the terminal. The direct keys only work in the window, and are found by their position on a US
 keyboard:
 
 [cols="1,1,3",options="header"]
 |===
-| Window | Terminal | Function
+| Window | Emulator menu | Function
 
 | kbd:[Ctrl+Alt+U] | kbd:[Ctrl+P], then kbd:[u] | Switch the keys between the USB and the PET keyboard
 | kbd:[Ctrl+Alt+G] | – | Capture or release the mouse
