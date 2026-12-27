@@ -276,6 +276,8 @@ channel is cleared (a `PRINT#` does this automatically), because I2C is timing-s
 
 The UEXT port (an Olimex standard) carries 3.3V I2C, the TTL serial port (UART 2) and SPI
 device 0.
+All UEXT signals are 3.3V, including the serial and SPI lines, and the connector supplies
+3.3V power.
 
 The I2C controller is a PCA9665: a real chip on the Ulti-PET, and an emulation in the FPGA
 on the CBMIO board. Both have the same registers:

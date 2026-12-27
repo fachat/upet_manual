@@ -248,6 +248,9 @@ DTR, DCD, RI on pins 1–9), and the 7-pin header J13 has GND, RTS, RX, TX, CTS,
 
 === UEXT (Ulti-PET)
 
+NOTE: All signals on the UEXT connector use 3.3V levels, and pin 1 supplies 3.3V. Do not
+connect 5V modules directly.
+
 [cols="1,2,1,2",options="header"]
 |===
 | Pin | Signal | Pin | Signal
@@ -261,7 +264,8 @@ DTR, DCD, RI on pins 1–9), and the 7-pin header J13 has GND, RTS, RX, TX, CTS,
 
 === SPI-10 ports (Ulti-PET)
 
-The SPI-10 connectors follow the 6502.org SPI-10 specification.
+The SPI-10 connectors follow the
+https://6502.org/forum/viewtopic.php?p=48167#p48167[SPI-10 specification] from the 6502.org forum.
 
 [cols="1,3,3",options="header"]
 |===
@@ -278,6 +282,11 @@ The SPI-10 connectors follow the 6502.org SPI-10 specification.
 | 9 | Clock | Clock
 | 10 | /SEL (device 0) | /SEL
 |===
+
+*Keying.* Each of the two connectors has one unused pin, pin 4 on the 3.3V port and pin 3
+on the 5V port, which serves as the key for the voltage. If you use keyed connectors on
+the cable side, remove this pin when assembling the board, so a 3.3V device cannot be
+plugged into the 5V port, and vice versa.
 
 *AUX on the 5V port.* The AUX pin of the 5V SPI-10 port re-uses the clock output pin of
 the Ulti-PET's fast serial IEC interface. As it is connected to a normal I/O pin, AUX can be
