@@ -68,9 +68,11 @@ the emulation.
 
 | kbd:[t] | Switch the trace mode on or off. The trace is written to the log file (`upet.log`)
 | kbd:[h] | Open the page with the hardware options (see <<emu-hardware>>)
+| kbd:[a] | Switch the sound output on or off (see <<emu-sound>>)
 | kbd:[u] | Switch the keys between the USB and the PET keyboard (only with `-U`, see <<emu-usb>>)
 | kbd:[d] | Unplug the USB port, or plug it in again (only with `-U`)
 | kbd:[c] | Continue the emulation
+| kbd:[v] | Show the screen of the emulated machine, until you press a key
 | kbd:[m] | Open the monitor (see <<emu-monitor>>)
 | kbd:[r] | Restart the emulator with the current settings
 | kbd:[z] | Reset only the emulated CPU. The memory contents are kept
@@ -82,12 +84,16 @@ the emulation.
 
 Settings show their current value, and the menu stays open when you change them.
 
+With kbd:[v], you can look at the screen of the emulated machine without leaving the menu. The
+emulation stays paused. Any key brings the menu back, and does nothing else there: kbd:[x], for
+example, does not exit the emulator.
+
 The emulated machine never sees kbd:[Ctrl+P]. If you need this key there, select another one for
 the menu with the `-e` (`--escape-char`) option, for example `-e o` for kbd:[Ctrl+O].
 
 The other emulators of the package have the same menu, without the hardware and USB entries:
 `xcbm8032` and `xcsa` in the window and in the terminal, and `xcbm64`, which has no window, in the
-terminal only.
+terminal only. As `xcbm64` has no sound output, it does not have the entry for it either.
 
 [[emu-saved-options]]
 ==== Saving the options
@@ -98,6 +104,7 @@ kbd:[s] in the menu saves these system options:
 * the breakpoints of the monitor, including the disabled ones
 * the trace mode (`-t`)
 * the key that opens the menu (`-e`)
+* the sound output (`-s`)
 
 The emulator loads them at the next start, before it evaluates the command line. An option on the
 command line therefore overrides the saved one, but only for this run, unless you save again. For
@@ -127,6 +134,19 @@ kbd:[r] ends the emulator and starts it again with the same command line. The cu
 are kept, even if they have not been saved. For this restart, they override both the saved options
 and the command line. This is the way to use changed hardware options. If you have compiled a new
 version of the emulator in the meantime, the new version is started.
+
+[[emu-sound]]
+=== Sound
+
+The emulator plays the PET beeper, i.e. the CB2 output of the VIA, on the default audio device of
+the host. The DAC and the SIDs are not emulated.
+
+`--sound=off` (or `-s off`) switches the sound output off, and `--sound=on` switches it on, which
+is the default. kbd:[a] in the emulator menu does the same while the emulator runs, without a
+restart. To keep the setting for the next time, save the options (see <<emu-saved-options>>).
+
+When the sound is off, the emulator does not use the audio device at all. If there is no audio
+device, the menu shows `on (no device)`, and the log file (`upet.log`) has the reason.
 
 [[emu-monitor]]
 === The emulator's monitor
@@ -347,7 +367,7 @@ The test programs of `pet_viapia_tests` can be run headless with the test runner
 (`make -f test_burnin.mk test_burnin`). From `emu/roms/upet`, for example:
 
 ----
-../../src/test_burnin -d . -R spi.rom -H VIAPIATESTS -8 0=path/to/pet_viapia_tests/upetref \
+../../src/test_burnin -d . -R spi.rom -H VIAPIATESTS -8 0:path/to/pet_viapia_tests/upetref \
     -k 8 -K "run|" -p 2000000 -D 200000 path/to/build/04-via-test1 9000000 90000000 0
 ----
 
