@@ -71,6 +71,7 @@ the emulation.
 | kbd:[a] | Switch the sound output on or off (see <<emu-sound>>)
 | kbd:[u] | Switch the keys between the USB and the PET keyboard (only with `-U`, see <<emu-usb>>)
 | kbd:[d] | Unplug the USB port, or plug it in again (only with `-U`)
+| kbd:[b] | Switch the status line at the bottom of the window on or off (see <<emu-status-line>>)
 | kbd:[c] | Continue the emulation
 | kbd:[v] | Show the screen of the emulated machine, until you press a key
 | kbd:[m] | Open the monitor (see <<emu-monitor>>)
@@ -105,6 +106,7 @@ kbd:[s] in the menu saves these system options:
 * the trace mode (`-t`)
 * the key that opens the menu (`-e`)
 * the sound output (`-s`)
+* the status line of the window (`--status-line`)
 
 The emulator loads them at the next start, before it evaluates the command line. An option on the
 command line therefore overrides the saved one, but only for this run, unless you save again. For
@@ -134,6 +136,36 @@ kbd:[r] ends the emulator and starts it again with the same command line. The cu
 are kept, even if they have not been saved. For this restart, they override both the saved options
 and the command line. This is the way to use changed hardware options. If you have compiled a new
 version of the emulator in the meantime, the new version is started.
+
+[[emu-status-line]]
+=== Status line and drive LEDs
+
+Below the picture, the window has a status line. It shows
+
+* the speed of the emulation, compared to the real machine, and the speed limit
+* the key that opens the emulator menu
+* `TRACE` when the trace mode is on
+* an LED for each unit that is emulated with a directory of the host (`-8` and `-9`)
+
+[cols="1,4",options="header"]
+|===
+| LED | Meaning
+
+| off | No file is open
+| on | A file or the directory is open. It also lights up shortly for a file that is closed right away
+| blinking | The last command gave an error, for example as the file was not found. It stops when the
+error message has been read (`PRINT DS$` in BASIC 4), or with the next command
+|===
+
+The SD card has no LED, as its files are handled by the DOS on the emulated machine.
+
+The height of the window follows the video mode: 576 lines with 50 Hz, and 480 lines with 60 Hz.
+
+kbd:[b] in the emulator menu, or `--status-line=off`, removes the status line, and the window gets
+smaller. To keep this for the next time, save the options (see <<emu-saved-options>>).
+
+The status line of the terminal always shows the same information. There, an open file is shown as
+`8:*`, and `8:-` means that no file is open. For an error, the display changes between the two.
 
 [[emu-sound]]
 === Sound

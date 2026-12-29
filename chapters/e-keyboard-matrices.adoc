@@ -73,6 +73,45 @@ Rows 1 and 2 are not used by a C64 keyboard.
 | 10 | DEL | \ | + | 9 | 7 | 5 | 3 | 1
 |===
 
+=== Reading the matrix in your own programs
+
+Write the row number to bits 0-3 of PIA 1 port A (`$E810`), keep the other bits, and read the
+columns from port B (`$E812`). A pressed key reads as 0. The tables above are in the order of the
+key table in the ROM: row 1 is selected with the value 9, row 10 with the value 0, and column 1 is
+bit 7.
+
+[IMPORTANT]
+====
+Wait after selecting a row, before you read the columns. Some hardware needs time until the new
+value is there:
+
+* The CBMIO board reads the columns through a shift register, which takes about 2 µs.
+* A keyboard with a microcontroller, like the ATmega on the Ulti-PET keyboard, adds the response time of its
+firmware.
+
+At 1 MHz, the instructions between the two accesses are enough. At higher CPU speeds (`$E803`)
+they may not be: the program then reads the columns of the _previous_ row, so every key seems to be
+in the next row that is scanned. The keyboard scan of the editor ROM has no extra delay, but is just slow
+enough: it was found to work at full speed with a CBMIO board and an Ulti-PET keyboard. Do not rely
+on this in your own programs. Reading `$E812` until two reads are the same does not
+help, because the old value is stable as well.
+====
+
+A delay loop that only counts CPU cycles depends on the CPU speed. An access to the PIAs or VIAs
+always takes at least 1 µs, so use these for the delay. This waits for at least 20 µs at any speed:
+
+[source]
+----
+        STA $E810       ; select the row
+        LDY #20
+WAIT    BIT $E84F       ; user port, without handshake
+        DEY
+        BNE WAIT
+READ    LDA $E812
+        CMP $E812       ; debounce
+        BNE READ
+----
+
 === Keyboard type detection
 
 The boot menu recognises the keyboard type from the key you press, so each boot menu key

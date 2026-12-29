@@ -58,7 +58,7 @@ POKE 59484,14 : REM SINGLE JOYSTICK
 POKE 59484,12 : REM DUAL JOYSTICK
 ----
 
-// TODO(verify): which joystick lines go to which user port bits in each mode.
+The lines used in each mode, and how to read them, are described in <<porting-joystick>>.
 
 [[spi]]
 === SPI
@@ -336,7 +336,9 @@ in SPI mode 0 with the slow clock, and the usual SPI EEPROM commands: 3 = read, 
 
 The boot settings are stored from address 0: 12 bytes of option flags, 12 bytes of further
 flags and 12 bytes of speed, unit and colour values (one byte per boot menu column), then
-one CRC-8 checksum byte (polynomial $07). See <<_the_boot_menu_and_settings>>.
+one CRC-8 checksum byte (polynomial $07). The next two bytes are the video mode (bit 0: 60 Hz, bit 1: TV timing, bit 2: HDMI),
+and the same value with all bits inverted. If they do not match, no video mode is stored.
+See <<_the_boot_menu_and_settings>>.
 
 // TODO: RTC chip type and clock register layout.
 

@@ -41,6 +41,8 @@ include::chapters/11-io-programming.adoc[]
 
 include::chapters/12-kernal-firmware.adoc[]
 
+include::chapters/12a-porting-c64-games.adoc[]
+
 include::chapters/13-monitors.adoc[]
 
 = Part III: Hardware Reference

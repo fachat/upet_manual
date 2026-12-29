@@ -34,11 +34,16 @@ PRESS KEY FOR BOOT OPTION:
 USE LEFT-SHIFT FOR ALTERNATE SETTINGS
 USE S FOR SETTINGS, H FOR DEBUG
 
-EXPERIMENTAL USB KBD SUPPORT ON BASIC4
-
 EDIT ROMS: SJGRAY   USB: A.FACHAT
 SD/FAT32: MIST64, ZEROBYTEORG
+
+
+
+50HZ, TV OFF, VGA    29.12.2026 14:33:05
 ....
+
+The last line shows the current video mode (see <<video-mode>>), and the date and time of the real-time
+clock (see <<set-clock>>).
 
 The key to press for each entry is shown in reverse video. The machine starts as soon as
 you press one of these keys:
@@ -140,9 +145,9 @@ Press kbd:[S] in the boot menu to open the settings screen:
 
 ....
            MICRO-/ULTI-PET
-              OPTIONS
 
 CRSR,SPC, EXIT, RESET, LOAD,SAVE FROM EE
+(SHIFT)-VIDEO MODE, SET CLOCK
 
             <--NORMAL---> <--SHIFTED-->
              1 2 4 6 8 X   1 2 4 6 8 X
@@ -159,6 +164,8 @@ RS232/I2C
 --
 USB HID
 SCREEN COL
+
+50HZ, TV OFF, VGA    29.12.2026 14:33:05
 ....
 
 Each column is one boot menu entry. The left half holds the normal settings, the right
@@ -177,13 +184,53 @@ that need hardware your board does not have, are left blank and cannot be change
 | kbd:[X] | Leave the settings screen and return to the boot menu
 | kbd:[S] | Save all settings to the EEPROM
 | kbd:[L] | Load the settings from the EEPROM again, discarding your changes
-| kbd:[R] | Reset all settings to the firmware defaults (not saved until you press kbd:[S])
+| kbd:[R] | Reset all settings to the firmware defaults (not saved until you press kbd:[S]).
+  The video mode is not changed, so you do not lose the picture
+| kbd:[V], kbd:[SHIFT] + kbd:[V] | Select the next or previous video mode, see <<video-mode>>
+| kbd:[C] | Set the clock, see <<set-clock>>
 | kbd:[1] kbd:[2] kbd:[4] kbd:[6] kbd:[8] | Start that model immediately with the settings as shown
 |===
 
 IMPORTANT: Changes are only kept after a reset or power-off if you press kbd:[S].
 Starting a model directly from the settings screen uses your changes once, without
 saving them, which is handy for trying something out.
+
+[[video-mode]]
+==== The video mode
+
+kbd:[V] switches to the next video mode, and kbd:[SHIFT] + kbd:[V] back to the previous one. The change is visible
+immediately. The last line on the screen shows the current mode:
+
+[cols="1,4",options="header"]
+|===
+| Display | Meaning
+
+| `50HZ` or `60HZ` | Frame rate: 720x576 at 50 Hz, or 720x480 at 60 Hz
+| `TV OFF` or `TV ON` | TV timing: interlaced, with half the pixel clock, for TVs and monitors that need 15 kHz
+| `VGA` or `HDMI` | Which signal is sent on boards where VGA and HDMI use the same output lines, like the Ulti-PET with an HDMI adapter
+|===
+
+The modes are selected in this order: first the frame rate changes, then the TV timing, and then the
+output. So after eight times kbd:[V], the first one is active again.
+
+Press kbd:[S] to save the video mode together with the other settings. It is then used after each start. The PET
+models that you start from the boot menu use the same video mode.
+
+NOTE: On boards that always output VGA or always HDMI, the last value has no effect. If the board
+detects a monitor at the HDMI connector, it always starts with `HDMI`. The original Micro-PET with a CPLD has a
+single video mode, so kbd:[V] does nothing there.
+
+[[set-clock]]
+==== Setting the clock
+
+Press kbd:[C] to set the real-time clock. A window opens where you enter the date first (day.month.year), and then
+the time in 24-hour format. Both start with the current values of the clock. Type digits to
+overwrite them, and use kbd:[CRSR LEFT], kbd:[CRSR RIGHT] or kbd:[DEL] to move to another digit. kbd:[RETURN] accepts the
+input; if it is not valid, the cursor goes back to the first digit. kbd:[X] cancels, also when you have already entered the date.
+
+The clock is set, and starts with the seconds you entered, when you press kbd:[RETURN] after the time. If you only
+want to change the date, just press kbd:[RETURN] for the time, and the clock continues to run undisturbed. The clock
+does not need to be saved with kbd:[S].
 
 ==== The settings
 

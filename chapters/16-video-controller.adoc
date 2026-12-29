@@ -115,6 +115,30 @@ Bit 7: PET / Micro-PET compatibility (affects r1, r8, r9, r12, r14, r39)
 | r63 | REGWIN_SEL | | Selects what r64–r95 show, see <<regwin>>. Reset value 0
 |===
 
+[[sec-window-position]]
+.Position of the display window
+[NOTE]
+====
+The registers r38 and r39 have the same meaning with 50 and 60 Hz. A given r39 selects the same raster line in both modes, so
+the positions of the display window, of sprites and of raster matches relative to the top left character of the
+boot screen do not depend on the frame rate.
+
+What does change is the number of visible lines around the window, as the first visible raster line is 18 with 50 Hz (576 lines), and 44 with
+60 Hz (480 lines).
+
+The defaults are chosen to give a well placed picture in both modes, with 8 and with 9 raster lines per character:
+
+[cols="3,1,2,2",options="header"]
+|===
+| 25 rows with | r39 | Lines above / below, 60 Hz | Lines above / below, 50 Hz
+| 8 raster lines per character | 80 | 37 / 43 | 63 / 113
+| 9 raster lines per character | 60 | 17 / 13 | 43 / 83
+|===
+
+With 9 raster lines, 25 rows need 450 of the 480 lines at 60 Hz. More do not fit, so compatibility mode limits r9 to 9 raster lines
+per character, and sets r39 to match. Outside of compatibility mode, a program that changes r9 has to set r39 itself.
+====
+
 [[regwin]]
 ==== The register window r64–r95
 
@@ -282,7 +306,9 @@ afterwards does not move the sprite, but its coordinates read back differently.
 In VGA pixels, with the first visible pixel being 0, a sprite is displayed from X − 39 on
 (X − 40 with control bit 6), and the display window from r38 × 8 − 33 on. Bit 0 of X only has
 an effect with control bit 6 set. Vertically, a sprite starts at raster line Y + 2, and the
-display window at raster line r39 + 1. Bit 0 of Y is ignored; bit 0 of r39 is used instead.
+display window at raster line r39 + 1. Bit 0 of Y is ignored; the inverted bit 0 of
+r39 is used instead, so the sprite pixels always line up with those of the display. (FPGA builds from before
+the end of December 2026 do not invert it, so there the sprites are one raster line too high or too low.)
 
 *Size.* A sprite pixel is two VGA pixels wide (one with control bit 6) and always two raster
 lines high, in all 40/80-column and resolution modes. The expand bits double this.
@@ -311,7 +337,9 @@ palette (r63 = 0: r64–r79 and r80–r95). The default colours are those of the
 | 7 | light cyan | 15 | white
 |===
 
-// TODO: bit layout of a palette entry (presumably 2 bits each for R, G, B).
+An entry has the format `RRRGGGBB`: red in bits 7–5, green in bits 4–2, blue in bits 1–0. Current hardware only uses the
+bits `RRxGGxBB`. Bits 5 and 2 can be read back, but have no effect. For future hardware, set them as if all eight bits are used.
+A palette for C64 programs, and how to save and restore the palette, is in <<porting-palette>>.
 
 [[raster-split]]
 === Raster interrupts and split screens

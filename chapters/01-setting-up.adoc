@@ -10,7 +10,7 @@ order. It assumes you have an assembled board with both flash chips programmed (
   CBMIO card.
 * A *5V power supply*, with a USB-C or barrel plug depending on the board revision (see
   <<setup-power>>).
-* A *monitor* with VGA (or HDMI) input that supports 720x576 at 50 Hz and 720x480 at 60 Hz (see
+* A *monitor* with VGA (or HDMI) input that supports 720x576 at 50 Hz, 720x480 at 60 Hz, or better both (see
   <<setup-video>>).
 * A *keyboard* (see <<setup-keyboard>>).
 * *Mass storage*: an SD card, or an IEEE488 disk drive or drive emulator (see
@@ -53,7 +53,8 @@ of two fixed video timings, whatever the PET model or screen mode:
 * 720x576 at 50 Hz, the default, and
 * 720x480 at 60 Hz.
 
-Your monitor must support both. Check its specifications before you buy or connect one: not
+Your monitor must support at least one of them. You can select the mode in the boot menu, see <<video-mode>>.
+Check the specifications of your monitor before you buy or connect one: not
 every monitor accepts the 50 Hz mode or these resolutions.
 
 All future models will have an *HDMI* output instead, as the Ultra-CPU 3.0 already has. The
@@ -62,7 +63,7 @@ configuration (bitstream) in its configuration flash.
 
 The HDMI output uses the same two video modes, 720x576 at 50 Hz and 720x480 at 60 Hz, and does
 not rescale the picture to other resolutions. So with HDMI, too, your monitor or TV must
-support both modes.
+support at least one of these modes.
 
 [[setup-keyboard]]
 === Keyboards
@@ -160,5 +161,13 @@ for example kbd:[4] for a CBM 4032 with BASIC 4 and 40 columns. The boot menu an
 settings are described in the next chapter, <<_the_boot_menu_and_settings>>.
 
 If the screen stays black, check the monitor input and whether your monitor supports the
-video modes described in <<setup-video>>. For further help, see
+video modes described in <<setup-video>>.
+
+TIP: No picture, or an unstable one? Your monitor may need another video mode. You can change it even
+without seeing the screen: press kbd:[S] for the settings screen, and then kbd:[V], if necessary several times. Each
+kbd:[V] selects the next video output mode. Wait a few seconds after each one, as monitors need some time to
+detect a new mode. When the picture appears, press kbd:[S] to save the mode. After eight times kbd:[V] you are back at the first mode.
+See <<video-mode>>.
+
+For further help, see
 <<_first_power_on_and_diagnostics>>.
