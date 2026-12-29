@@ -76,7 +76,7 @@ repository:
 | Ultra-CPU 2.1A | `ultracpu21a.bin`
 | Ultra-CPU 3.0A | `ultracpu30a.bin`
 | Ultra-CPU 3.1A | `ultracpu31a.bin`
-| CBMIO | `petio11.bin` for the 1.1 boards, `petio10.bin` for the 1.0 boards, in the `cbmio` subdirectory of `upet_fpga` (the `csa_cbmio` repository, fetched with `make clone`)
+| CBMIO | `petio12.bin` for the 1.2 boards, `petio11.bin` for the 1.1 boards, `petio10.bin` for the 1.0 boards, in the `cbmio` subdirectory of `upet_fpga` (the `csa_cbmio` repository, fetched with `make clone`)
 |===
 
 *Board revisions in between.* If your board has a revision number between two available
