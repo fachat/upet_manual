@@ -1,0 +1,513 @@
+[[porting-c64]]
+== Porting C64 Games
+
+// Sources: experience from porting Jumpman (C64) and Fort Apocalypse (Atari) in December 2026,
+// fpga/VIDEO.md, fpga/README.md, fpga/vhdl, ultipet/Board/Userport.kicad_sch
+
+An Ulti-PET has most of what a C64 game needs: sprites, multicolour modes, raster interrupts, a
+SID, and joystick ports. The CPU can be more than ten times faster, and there is enough memory to hold a
+complete disk of levels. But the hardware is at different addresses, and similar is not the same. This chapter
+collects what turned out to be important when porting games.
+
+=== What is different
+
+[cols="1,2,2",options="header"]
+|===
+| | C64 | Ulti-PET
+
+| CPU | 6510, 1 MHz | 65816 in emulation mode, 1 to 13.5 MHz ($e803)
+| Video memory | 16k of the normal RAM | separate video RAM, see <<porting-vram>>
+| I/O | $d000–$dfff, can be switched off | $e800–$e8ff, always there
+| ROM / RAM switch | $01 | $e80b for the upper 32k, $e802 for the lower 32k
+| Bitmap | 8 consecutive bytes per cell | 40 consecutive bytes per line
+| Character set | 8 bytes per character | 16 bytes per character
+| Screen colours | fixed palette of 16 | 16 of 64, freely selectable
+| Sound | SID at $d400 | SIDs at $e860 and $e8e0
+| Joystick, keyboard | CIA 1 | user port VIA, PIA 1
+|===
+
+=== CPU and memory
+
+* *Undocumented 6502 opcodes do not work.* The 65816 and the 65C02 use these opcodes for other
+  instructions. Search the game for them first, including the packer or loader: this decides how much
+  work the port will be.
+* *$00 and $01 are normal memory.* Writing $01 does not switch anything. Code that switches the
+  ROMs off to use the RAM below them must be changed, or the RAM be mapped all the time.
+* *$e800–$e8ff is always I/O*, also when other memory is mapped to the upper 32k. If the game
+  has data there, it has to move.
+* *The interrupt vectors at $fffa–$ffff come from the memory that is mapped there.* With $e80b
+  you have your own vectors, and the Kernal is not involved in interrupts any more. The
+  C64 vectors at $0314–$0319 do not exist.
+* *The other 32k pages are free for data.* A game can load everything at the start, and copy a level
+  from there when it is needed. Use pages $04–$0d of the fast RAM: $02 and
+  $03 are the additional memory of the 8296 mode, and the firmware uses $0e and $0f for its drivers.
+* *Switch off write protection and screen window.* Both also apply when another page is mapped with
+  $e80b. Clear bits 4–7 of $e801, and set bit 2 of $e807.
+
+==== Speed
+
+The C64 program was written for 1 MHz, minus the time that the VIC-II takes from the CPU. At full speed:
+
+* Code that is synchronised to the raster interrupt, or counts frames, keeps its speed. Many
+  games do all movements in the interrupt.
+* Main loops that run as fast as they can become much faster. Make them wait for a frame counter.
+* Delay loops become too short. Replace them by waiting for rasterlines or frames, or use I/O accesses, which
+  always take at least 1 µs.
+* The order of events can change. When the main program is suddenly done before the next interrupt,
+  races between the two show up that never happened on the C64.
+
+You can also run at 1 MHz ($e803 = 0), but full speed gives a lot of time for converting data in each frame,
+which makes many things simpler, see <<porting-shadow>>.
+
+[[porting-vram]]
+=== Accessing the video memory
+
+The CPU sees the video RAM in one of these ways:
+
+* *The screen window at $8000* only shows 4k (or 8k for writing). This is enough for text, but not for bitmaps, character
+  sets and sprites.
+* *The high 32k register $e80b.* With the value $11, the whole 32k from $088000 to $08ffff are at $8000–$ffff.
+  This is the best choice for a game, as it can stay like this all the time: the addresses are the same
+  for the CPU and the video controller, and nothing has to be switched. The program itself runs in the lower 32k.
+* *The low 32k register $e802* does the same for $0000–$7fff. As this also moves zero page and stack, it
+  is more useful for copying blocks.
+* *Long addresses* (`STA $088000`) of the 65816. They work in emulation mode as well, but not on a 65C02,
+  and the program has to be changed at each access.
+
+This maps the video RAM for a game that runs below $8000:
+
+[source]
+----
+        SEI
+        LDA $E801       ; no write protection
+        AND #$07
+        STA $E801
+        LDA $E807       ; no screen window. Bit 4 has another function when writing
+        AND #$EF
+        ORA #$04
+        STA $E807
+        LDA #$11        ; $088000-$08FFFF
+        STA $E80B
+        LDA #<IRQ       ; the vectors are now in video RAM
+        STA $FFFE
+        LDA #>IRQ
+        STA $FFFF
+----
+
+Save the registers first, to restore them at the end of the game. Set the NMI vector as well.
+
+Video RAM is slower than fast RAM at full speed, because the video controller has priority, and the CPU has
+to wait for a free slot. Compared to a C64 at 1 MHz this does not matter. Keep code and tables in fast RAM, i.e. below
+$8000, and only what is displayed in video RAM.
+
+[[porting-shadow]]
+==== Shadow registers
+
+With $e80b at $11, the C64 I/O area $d000–$dfff is normal memory. This gives an easy way to port a game without
+changing each access to the hardware:
+
+. Leave the reads and writes to the VIC-II, the colour RAM and the CIAs as they are. They now go to memory.
+. Once per frame, in the raster interrupt, copy these "shadow registers" to the real hardware, and convert them. Sprite
+  positions, colours and the mode register need a different format anyway.
+. Write the joystick to $dc00 in the C64 format, and the collision registers to $d01e and $d01f, before the interrupt routine
+  of the game runs.
+
+Do the update below the last visible line, so that nothing changes on the visible screen. This does not work for games that change
+registers in the middle of the frame: handle these splits separately.
+
+Do not do this with the SID. Some sounds need more than one write to the same register in a frame, so
+patch these accesses to write to the SID directly.
+
+=== Text and bitmap modes
+
+* *The bitmap is linear.* On the C64, a character cell has eight consecutive bytes. Here, a line has 40 consecutive bytes,
+  so the next line of the same cell is 40 bytes further. The address calculations of the game must be patched, or
+  the bitmap be converted when it is complete.
+* *Characters have 16 bytes.* A C64 character set has to be expanded: eight bytes of the character, and eight that are not used.
+* *Hires bitmap colours are swapped.* The C64 has the foreground colour in the upper four bits, the full colour mode here in the lower ones.
+* *Multicolour.* Two of the colours are the same for the whole screen (r33). For the multicolour text mode, this is the same as on
+  the C64. For bitmaps it is not:
+
+[cols="1,2,2",options="header"]
+|===
+| Bits | C64 multicolour bitmap | Viccy-II multicolour bitmap
+
+| 00 | background, whole screen | per cell, attribute bits 7–4
+| 01 | per cell, screen memory bits 7–4 | r33 bits 3–0, whole screen
+| 10 | per cell, screen memory bits 3–0 | r33 bits 7–4, whole screen
+| 11 | per cell, colour RAM | per cell, attribute bits 3–0
+|===
+
+Many games use the same colours for `01` and `10` everywhere, which is no problem. Otherwise,
+use another bit pair for the colour that changes, or change r33 at a raster interrupt.
+
+In the multicolour text mode, multicolour is enabled with bit 5 of the attribute, instead of bit 3 of the colour RAM.
+
+=== Video output
+
+For a C64 screen, use 40 columns with 25 rows of 8 lines, and set bits 1–0 of r8 to `10`:
+
+[cols="1,1,3",options="header"]
+|===
+| Register | Value | Function
+
+| r8 | $42 | 60 Hz, 40 columns, show each line twice
+| r8 | $02 | same with 50 Hz
+| r1 | 40 | (r5 when the registers are mapped into memory)
+| r6 | 25 |
+| r9 | 7 |
+| r32 | $40 + mode + $10 | registers mapped into memory, display on, no PET compatibility
+|===
+
+r8 = `10` is called "interlace" in the register description, but the VGA or HDMI output is still progressive: each of the 200 lines of
+the C64 is shown on two rasterlines. This is what you want for a game: without it, every second rasterline stays
+dark, including border and sprites. The value `11` gives 400 different lines.
+
+* *Frame rate.* Select the one that the game was made for, as it defines the speed: 60 Hz for NTSC games,
+  50 Hz for PAL games. A game that adapts itself to the machine needs to be told the right one.
+  Alternatively, keep bit 6 of r8 as it is, so that the user can select the speed before starting the game.
+* *Real PET monitors.* Bits 4 and 5 of r8 select the timing for them. Do not change these bits when you set the frame rate.
+* *Position.* r38 = 9 is centred. For r39, use a value of about 80 (82 in the examples here), independent of the frame rate. The game then has the
+  same position relative to the BASIC screen with 50 and 60 Hz, see <<sec-window-position>>. It also needs only one set of values for sprites and raster matches.
+* *Off-centre picture on VGA.* BASIC runs at 50 Hz, and monitors store the picture position separately for each mode. So on a VGA monitor, a
+  60 Hz game can start off-centre even though the video signal is centred. Do not correct this with r38, as the picture would then be off-centre on HDMI and
+  on other monitors. Use the auto-adjust function of the monitor while a visible (not black) border is displayed. The monitor normally
+  remembers the position.
+* *Rasterlines.* The numbers are different, as there are two lines for each C64 line, and the count starts elsewhere. The C64
+  line N (51 is the first visible one) is at r39 + 1 + 2 * (N - 51).
+* *Reading the rasterline.* Read r30 first. This latches the upper bits for r31.
+* *Splitting the screen.* Two different modes on one screen, like a bitmap with status lines in another mode, do not need exact timing. Set
+  the alternate values and the raster match (r40), and the hardware switches by itself. Set the match to the last rasterline
+  before the split. Writing r32 ends a split that is active, so only do it when the mode really changes.
+* *Timing tricks* with the VIC-II, like FLI, FLD or opening the border, do not work. Bad lines do not exist. For sprites in the border, there is a bit
+  in the sprite control register.
+
+=== Sprites
+
+Sprite size, data format, pointers, colours, multicolour bit pairs and expansion are as on the C64. These things are different:
+
+* *Coordinates.* The origin depends on r38 and r39. In 40 columns, with an even r39 and without the fine coordinates bit:
++
+----
+X = X(C64) + 4 * r38 - 21          for r38 = 9:  X(C64) + 15
+Y = Y(C64) + r39 / 2 - 51          for r39 = 82: Y(C64) - 10
+----
++
+Bit 8 of X is in the third register of each sprite. The position wraps around, so switch a sprite off when the
+result is negative or above 511.
+* *Bits are sorted by sprite.* Enable, expand, multicolour and priority are in one control register per sprite, instead of one register for each function.
+  The border bit (bit 5) should normally be off, so that sprites disappear behind the border.
+* *Pointers and data.* r42 is the page with the pointers. Its bits 7 and 6 also select the 16k block for the sprite data. In builds with
+  16 sprites, the pointers start at $f0 of this page, with 8 sprites at $f8. Write both to support all builds.
+* *Sprite data must be in video RAM.* If the game has it in the lower 32k, copy the data of the visible sprites in each frame. At full speed,
+  this takes about a millisecond for all eight sprites.
+* *Collisions* between sprites (r44) work as on the C64, including the reset when they are read. But for collisions with the
+  background (r45), _all_ colours except the background count. On the C64, the bit pair `01` does not. If a game depends on that, calculate these
+  collisions.
+* *Registers.* r63 selects what is at r64–r95: 4 for positions, 6 for the colours. Set it each time, and do not change it in an interrupt that
+  can interrupt such an access.
+
+NOTE: Two bugs in FPGA builds from before the end of December 2026: the multicolour bit pairs had the order r47 for `01`, r46 for `10`,
+and the sprite colour for `11`, and sprites were always one rasterline too high or too low against the background. Update the FPGA first.
+
+[[porting-palette]]
+=== The C64 palette
+
+The default palette has the C128 VDC colours in a different order, so a game needs to set its own. These
+values are close to the C64 colours on the current hardware, which only uses the bits `RRxGGxBB`:
+
+[source]
+----
+C64PAL  .BYTE $00,$FF,$84,$76,$8A,$51,$26,$FD   ; black white red cyan purple green blue yellow
+        .BYTE $88,$68,$AD,$49,$92,$9A,$6F,$B6   ; orange brown lt.red dk.grey grey lt.green lt.blue lt.grey
+----
+
+Grey and light grey are the same with six bits. Choose colours with these six bits in mind: a blue that looks right
+with all eight bits, e.g. $46, is a violet when bits 5 and 2 are missing.
+
+Save the old palette, and restore it at the end. Otherwise BASIC has strange colours. This expects the registers to be mapped into memory:
+
+[source]
+----
+SAVEPAL LDA #0
+        STA $E8BF       ; r63 = 0: palette at r64-r95
+        LDX #31
+L1      LDA $E8C0,X
+        LDA $E8C0,X     ; see below
+        STA OLDPAL,X
+        DEX
+        BPL L1
+        LDX #15
+L2      LDA C64PAL,X
+        STA $E8C0,X
+        STA $E8D0,X     ; alternate palette
+        DEX
+        BPL L2
+        RTS
+
+RESTPAL LDA #0
+        STA $E8BF
+        LDX #31
+L3      LDA OLDPAL,X
+        STA $E8C0,X
+        DEX
+        BPL L3
+        RTS
+----
+
+Reading twice is only needed for FPGA builds from before the end of December 2026. At full speed, they return the value of the previous
+palette read, and the colours are off by one after restoring them.
+
+=== Sound
+
+* Relocate all accesses from $d400–$d41c to $e860–$e87c. The registers are the same.
+* If the machine has two SIDs, write the same values to both, so that the sound does not only come from one side.
+* The SID clock is 1 MHz. A tune from an NTSC game (1.023 MHz) is a bit lower, and from a PAL game (0.985 MHz) a bit higher. To correct this,
+  scale the frequency tables.
+* If both the main program and the interrupt write to the SIDs through your own routine, protect it with `SEI`.
+
+=== Keyboard and joystick
+
+==== Keyboard
+
+Scan the matrix with PIA 1 as described in <<_keyboard_matrices>>. Two things are important:
+
+* *Wait at least 20 µs after selecting a row* when running at full speed. Otherwise, all keys can be off by one row. An emulator does
+  not show this problem.
+* *There are different keyboards*, N-type, B-type and C64, with different matrices. Do not use fixed positions. The key table
+  of the editor ROM fits to the keyboard that is used, so take the key codes from there, before you map other memory to the upper 32k.
+
+A USB keyboard is not visible in the matrix. Its driver is called from the interrupt routine of the ROM, so a game with its own interrupt
+routine does not get these keys unless it calls the driver itself.
+
+Many C64 games need the keyboard for the menu even when they are played with a joystick. So when "the joystick does not work", check
+the keyboard first.
+
+[[porting-joystick]]
+==== Joystick
+
+The joystick ports of the Ulti-PET are connected to port A of the user port VIA. CA2 of the _second_ VIA (at $e850) selects how the first port is
+wired:
+
+* *Single joystick mode* (CA2 high): each direction and fire have their own line.
+* *Dual joystick mode* (CA2 low): both ports have the same wiring, but there are only four lines for each of them. Fire does not have its own line, but connects
+  _up and down_ at the same time, which is not possible with the stick alone.
+
+The second port does not change with the mode. A bit is 0 when the direction is pressed:
+
+[cols="2,1,1,1,1,2",options="header"]
+|===
+| | Up | Down | Left | Right | Fire
+
+| First port, single mode | PA2 | PA3 | PA0 | PA1 | PA5
+| First port, dual mode | PA0 | PA1 | PA2 | PA3 | PA0 and PA1
+| Second port, both modes | PA4 | PA5 | PA6 | PA7 | PA4 and PA5
+|===
+
+// The single mode lines and the second port have been checked on an Ulti-PET with CBMIO. The dual mode of
+// the first port is from the schematic.
+
+*Which mode to use:*
+
+* *One joystick:* use the single mode. As fire has its own line, all combinations can be detected.
+* *Two joysticks at the same time:* use the dual mode. Then up and down cannot be seen while fire is pressed: "fire", "up and fire" and "down and fire"
+  look the same. Left and right still work together with fire. If the game needs up or down with fire, e.g. to jump or duck while shooting, this
+  is a real restriction. The only way around it is to play with the first port in single mode.
+* *One player, but either port:* use the single mode, and read all lines. Only PA5 has two meanings: fire of the first port, or down of the second
+  one. Remember which port was used last: PA0–PA3 only come from the first port, and PA4, PA6 and PA7 only from the second one.
+
+Do not switch between the modes within one scan. The lines only have weak pull-ups, so they need some time to get stable. If you have to switch, do
+it in one frame, and read in the next one.
+
+Select the mode with a read-modify-write, as the other bits of this register belong to the serial IEC bus. The POKEs in the peripherals chapter do the same from
+BASIC. Set $e843 to 0 first, so that all lines are inputs, and read $e84f instead of $e841, which would also change the handshake lines:
+
+[source]
+----
+JOYINIT LDA #0
+        STA $E843       ; user port is input
+        LDA $E85C
+        STA OLDPCR      ; to restore it at the end
+        ORA #%00001110  ; CA2 high: single joystick mode
+        STA $E85C       ; (dual mode: AND #%11110001 : ORA #%00001100)
+        RTS
+----
+
+C64 games expect up, down, left, right and fire in bits 0 to 4 of $dc00, also 0 when pressed. This is the order of the dual mode, but not that of the
+single mode. This converts the first port in single mode:
+
+[source]
+----
+JOY1    LDA $E84F
+        LDY #$FF
+        LSR             ; PA0: left
+        BCS J1
+        LDY #%11111011
+J1      STY JOY
+        LSR             ; PA1: right
+        LDY #%11110111
+        JSR JBIT
+        LSR             ; PA2: up
+        LDY #%11111110
+        JSR JBIT
+        LSR             ; PA3: down
+        LDY #%11111101
+        JSR JBIT
+        LSR             ; PA4: not used
+        LSR             ; PA5: fire
+        LDY #%11101111
+JBIT    BCS J2          ; not pressed
+        PHA
+        TYA
+        AND JOY
+        STA JOY
+        PLA
+J2      RTS             ; result in JOY
+----
+
+In the four bits of a port in dual mode, or of the second port, look for fire first:
+
+[source]
+----
+JOY2    LDA $E84F
+        LSR             ; second port to bits 0-3.
+        LSR             ; Not needed for the first port in dual mode
+        LSR
+        LSR
+        ORA #$F0        ; fire not pressed
+        TAY
+        AND #%00000011
+        BNE J3          ; up and down at the same time?
+        TYA             ; yes: this is fire, and neither up nor down
+        AND #%11101111
+        ORA #%00000011
+        TAY
+J3      STY JOY
+        RTS
+----
+
+=== Interrupts
+
+* Switch off all other interrupt sources: both PIAs, both VIAs ($e84e and $e85e), and the USB controller, if there is one. The screen interrupt of the PET
+  comes from PIA 1.
+* Use the raster interrupt of the Viccy-II (r35, r36). Clear it by writing a 1 to its bit in r36.
+* When an interrupt arrives that is not from the Viccy-II, find and disable its source. Just ignoring it means that it comes back at once, and
+  the main program does not run any more.
+
+[[porting-files]]
+=== Loading and saving
+
+* Load everything at the start, while the ROM is still mapped, and put it into other 32k pages. This also removes the fast loader of the C64 game,
+  which will never work.
+* Use the Kernal of BASIC 4. Many C64 calls like SETNAM and SETLFS do not exist in the PET Kernal. The parameters are in
+  the zero page instead: length ($d1) and address ($da/$db) of the file name, logical file ($d2), secondary address ($d3), and device ($d4). The status is in $96.
+* If the game saves something later, it needs the Kernal again. Save the lowest 1k of the memory at the start, and swap it back, together with
+  the ROM ($e80b = 1), for the time of the access. BASIC and Kernal keep their variables there.
+
+==== The device number
+
+C64 games always load from device 8. On this machine there may be an SD card, a serial IEC and an IEEE-488 drive with different numbers, so do
+not use a fixed one.
+
+After loading the program, location $d4 still has the device of the `LOAD` or `DLOAD`. Read it at the start of the program, before you open any other file, and use it for
+all further files. If it is below 4, e.g. because the program was not loaded from disk at all, use 8. An upper limit is not needed.
+
+Before opening a file, check that the device is there: send LISTEN and UNLISTEN, and look at bit 7 of the status. Otherwise the Kernal ends the program with
+`?DEVICE NOT PRESENT ERROR`.
+
+==== The drive number
+
+PET dual drives have two drives, 0 and 1, with the same device number. The part before the colon in a file name selects one:
+
+* *For reading, leave the drive number out*, so just `JUMPMAN.DAT`. A dual drive then searches on both of them, and the game also loads from drive 1. With `0:` it does not.
+* *For writing, use a drive number.* When the old file is deleted first (`S1:JUMPMAN.SCO`), it should be the right one.
+
+To find out which drive the game was loaded from, try in this order:
+
+. *The file name of the `LOAD`.* It is still known at the start: length in $d1, address in $da/$db. With `LOAD"1:JUMPMAN",8`, the second character is a
+  colon, and the first one is the drive. `DLOAD "JUMPMAN",D1` creates such a name as well.
+. *The status message of the drive.* After loading a file, dual drives add the drive number as a fifth value: `00, OK,00,00,1`. Read the message
+  after one of your own files, and use the value after the fourth comma. Single drives only send four values.
+. *Drive 0*, if neither of them has a result.
+
+If the data file is not found without a drive number, try again with the one from the file name: not every drive searches on both sides.
+
+// Tested with xupet (drive 1 with LOAD and DLOAD) and with simulated status messages, but not on a real dual drive.
+
+==== The status message
+
+When a file does not exist, the error LED of the drive keeps blinking until its status is read. For an optional file like the high scores this looks like
+an error, so read the status channel after each file that may be missing. This also finds the drive number. The jump table entries for OPEN and CLOSE are changed
+by the boot code, so here the ROM routines of BASIC 4 are called directly:
+
+[source]
+----
+; DEV = device number, checked before. Result in DRIVE, as a character
+STATUS  LDA #"0"
+        STA DRIVE
+        LDA DEV
+        STA $D4
+        LDA #15
+        STA $D2         ; logical file
+        STA $D3         ; secondary address
+        LDA #0
+        STA $D1         ; no file name
+        STA $96         ; clear the status
+        STA COMMAS
+        JSR $F563       ; OPEN
+        LDX #15
+        JSR $FFC6       ; CHKIN
+S1      JSR $FFCF       ; CHRIN
+        CMP #13
+        BEQ S4
+        CMP #","
+        BNE S2
+        INC COMMAS
+        BNE S3
+S2      LDX COMMAS
+        CPX #4          ; after the fourth comma
+        BNE S3
+        STA DRIVE
+S3      LDA $96         ; end of the message or error?
+        BEQ S1
+S4      JSR $FFCC       ; CLRCH
+        LDA #15
+        JMP $F2E2       ; CLOSE
+----
+
+If writing a file fails, do _not_ read the status, unless you show it to the player: then the blinking LED is the only sign that, for example, the
+disk is write protected.
+
+=== Back to BASIC
+
+A game should not need a power cycle. Save these at the start, and restore them at the end:
+
+* the FPGA registers $e801, $e803, $e805, $e807 and $e80b,
+* the Viccy-II registers that are changed, and both palettes,
+* the colour RAM, as BASIC does not initialise it on a warm start,
+* the interrupt enable bit of the USB controller, and $e85c for the joystick mode.
+
+Switch off the SIDs, the sprites and the raster interrupt. Then map the ROM, and jump through the reset vector at $fffc.
+Set bit 7 of r32 before that, as the ROM initializes the video controller correctly in compatibility mode only.
+
+=== Testing
+
+* *xupet* runs the complete machine, including the ROMs, so most errors can be found there. But it does not have the delays of the
+  real hardware, e.g. of the keyboard. Also test on the real machine early.
+* *Compare with the original.* When the game code itself is unchanged, its variables have the same values in each frame as on a C64. Running both with the
+  same input, and comparing memory and screen shots, finds errors that are easy to overlook when playing.
+* *A small test program* that prints the raw values from the hardware, while the settings of the game are switched on one after the other, is the
+  fastest way to find out why something only fails on the real machine.
+
+=== Checklist
+
+. Are there undocumented opcodes?
+. Where are code, screen, bitmap, character sets and sprites? What has to be in video RAM? Is anything at $e800–$e8ff?
+. Which video modes are used, and are the colours `01` and `10` of multicolour bitmaps the same everywhere?
+. Which parts depend on the CPU speed?
+. Does it change video registers in the middle of the screen?
+. Does it use collisions with the background?
+. Does the keyboard work on the real machine at full speed?
+. Does BASIC work after leaving the game, with the right colours?
+
+And finally: most games are still under copyright. Ask the owner of the rights before you publish a port.
