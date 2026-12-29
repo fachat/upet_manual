@@ -301,7 +301,9 @@ With r63 = 6, r64–r71 (r64–r79 in 16-sprite builds) hold the sprite colours.
 single pixels. In 25-row modes each display line is two VGA lines, so Y counts in steps of
 two lines; in double resolution (r8 bits 1–0 = `11`), single lines. Control bit 6 gives
 single-pixel coordinates in all modes. The mode at the time of the write counts: changing it
-afterwards does not move the sprite, but its coordinates read back differently.
+afterwards does not move the sprite, but its coordinates read back differently. TV timing does not
+change how coordinates are counted. (FPGA builds from before the end of December 2026 always count
+single lines for Y with TV timing, so there the sprites are at half the height.)
 
 In VGA pixels, with the first visible pixel being 0, a sprite is displayed from X − 39 on
 (X − 40 with control bit 6), and the display window from r38 × 8 − 33 on. Bit 0 of X only has
@@ -351,6 +353,10 @@ The raster counter starts above the visible area: the first visible line is 18 (
 50 Hz, and 44 (of 525) at 60 Hz. Without interlace (r8 bit 1 = 0), bit 0 of the match value is
 ignored, and the match is at the odd line of the pair: both 80 and 81 match at line 81. With
 interlace, the match is at the exact line. With TV timing, bit 0 is ignored too.
+
+With TV timing, the counter has the same range, but goes up by two with each displayed line, and bit 0 always
+reads as 0. A program that polls r30/r31 should therefore wait until a line is reached or passed, not for an
+exact value. (FPGA builds from before the end of December 2026 return half the value with TV timing.)
 
 At the raster match, Viccy-II can also switch to a second set of values without any CPU
 help, for example to show bitmap graphics in the top half and text in the bottom half:
