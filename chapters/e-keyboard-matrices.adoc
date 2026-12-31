@@ -126,9 +126,9 @@ must sit at a position that is unique across the three matrices. These positions
 | 3 | B2* | N2 | | | C8 | C6 | C4 | N X*
 | 4 | | N1+ | | C O+ | | | | B LSH
 | 5 | B4 | | | | C H | N H | C S | N S
-| 6 | N6 | N4* | | | | | |
-| 7 | B6 | N8 | | | | C X | C LSH |
-| 8 | | N9 | | N O | B H | | B S |
+| 6 | N6 | N4* | | N L | | | |
+| 7 | B6 | N8 | B L | | | C X | C LSH |
+| 8 | | N9 | C L | N O | B H | | B S |
 | 9 | B9 | | | | | | |
 | 10 | | | B8+ | | | | | C1
 |===

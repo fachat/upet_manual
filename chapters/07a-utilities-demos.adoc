@@ -41,9 +41,20 @@ Start it in an 80-column mode, i.e. with kbd:[8] or kbd:[6] in the boot menu.
 | Program | Purpose
 
 | `flashrom`
-| Writes a new ROM image into the boot flash chip. It asks for the file name, with
-  `SPIIMG` as default, and whether to verify the flash after writing. While writing it shows
+| Writes a new image into the boot flash chip (kbd:[B]), or into the FPGA configuration flash chip (kbd:[F]). It asks
+  whether to verify the flash after writing, and for the file name. While writing it shows
   a `*` for each 4k sector, and at the end the checksum of the image.
++
+It proposes `SPIIMG` for the boot flash. For the FPGA configuration it detects the board, and proposes the matching file, for
+example `ULTIPET13A.BIN`. Press kbd:[RETURN] to accept the name. To use another file, type over it, and
+overwrite the rest of the old name with spaces.
++
+If the running FPGA configuration is older than 31 December 2026, there is no proposal, or the revision letter is
+missing. Then enter the name yourself, see the table in <<_programming_the_flash_roms>>.
+
+| `boardid`
+| Shows which board you have, its version, and when the FPGA configuration was built. See
+  <<identify-system>> for the listing and the meaning of the output.
 
 | `flashmon`
 | A small monitor for the flash chip: reads a 256-byte block from the flash into a buffer,
@@ -91,7 +102,7 @@ Start it in 40 columns, i.e. with kbd:[4] in the boot menu.
 | `: 000 01 [02 ...]` | Change bytes in the buffer, starting at the given offset
 |===
 
-WARNING: `flashrom` and `flashmon` overwrite the boot flash. If the new image is wrong, or
+WARNING: `flashrom` and `flashmon` overwrite the flash chips. If the new image is wrong, or
 writing is interrupted, for example by a power loss, the machine may no longer start, and
 the flash then has to be reprogrammed with an external programmer (see
 <<_programming_the_flash_roms>>). Make sure the image file matches your board, and let

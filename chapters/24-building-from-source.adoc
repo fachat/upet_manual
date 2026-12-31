@@ -2,4 +2,112 @@
 
 === Tools needed (xa65, gcc, make, Xilinx ISE)
 === Building the firmware image
+[[build-fpga]]
 === Building the FPGA bitstream
+
+// Source: upet_fpga README.md (Build, Hardware detection), the .tcl scripts, rebuild.sh, mkbins.sh
+
+The FPGA configuration is built with Xilinx WebISE 14.7 from the `upet_fpga` repository. Each board version has its own
+project there, for example `ultipet13a`, with
+
+* `ultipet13a.xise`, the project file for the graphical WebISE (Project Navigator),
+* `ultipet13a.tcl`, a script that builds the same project from the command line, and
+* `ultipet13a/`, the folder for the build results.
+
+First run `make clone` once, to get the `cbmio` repository. The Ultra-CPU 3.x projects use VHDL code from there.
+
+==== Building with the script
+
+This is the recommended way, as only the script puts the build date into the configuration:
+
+[source,bash]
+----
+. /opt/Xilinx/14.7/ISE_DS/settings64.sh
+xtclsh ultipet13a.tcl run_process
+./mkbins.sh
+----
+
+`mkbins.sh` converts the results of all projects that have changed into the `.bin` files for the flash chip, here
+`ultipet13a.bin`.
+
+`rebuild.sh` does both steps for all boards. It skips those where neither the `.tcl` script nor one of the source files has
+changed since the last build. `rebuild.sh -f` builds all of them.
+
+==== Building with the Project Navigator
+
+Open the `.xise` file, run "Generate Programming File", and then run `mkbins.sh`. The board identification is correct, but the
+identification text has no date.
+
+[[build-identification]]
+==== How the board identification is configured
+
+The identification that a program can read from the FPGA (see <<reg-e800>>) is not in the VHDL code of each board, but set as
+parameters ("generics") of the top level VHDL entity. In the `.tcl` script this is the line
+
+[source,tcl]
+----
+set boardGenerics "HWID_H=hAF HWID_L=h21 HW_VERSION=h13 BOARD_REV=h41 BOARD_OPT=h00"
+----
+
+The `.xise` file has the same text in the synthesis property "Generics, Parameters". *Always change both.* Hexadecimal
+values start with `h`.
+
+[cols="1,2,4",options="header"]
+|===
+| Parameter | Example | Meaning
+
+| `HWID_H` | `hAF` | High byte of the hardware ID, the same for all boards of the family
+| `HWID_L` | `h21` | Board family (`0` = Micro-PET, `1` = Ultra-CPU, `2` = Ulti-PET; `3` is used by the emulator) and FPGA generation (`1` = XC6SLX9, `2` = XC6SLX25)
+| `HW_VERSION` | `h13` | Board version, here 1.3. Both digits can be 0–9
+| `BOARD_REV` | `h41` | Revision letter as ASCII code: `h41` = A, `h42` = B, ... Only used in the text
+| `BOARD_OPT` | `h00` | Letter for a build variant of the same board as ASCII code: `h48` = H for HDMI, `h00` = none. Only used in the text
+| `BUILD_DATE`, `BUILD_TIME` | `h20261231`, `h1150` | Set by the script for the time of the build only. Do not enter them yourself
+|===
+
+The identification text is put together from these values, so it always matches the registers. The feature version
+is not a parameter: it follows from the features that are built in, currently from `HAS_GDP`, which includes the
+drawing engine and the HSG card emulation.
+
+==== Adding a new board version
+
+The number of the new board depends on the change:
+
+* If the board needs a *different FPGA configuration*, for example because pins have moved, it gets a new *minor version*:
+  software can only see the version, not the revision letter.
+* If the old configuration still fits, only the *revision letter* changes. No new project is needed, and the
+  board uses the configuration of the revision before it.
+
+For a new configuration, for example for an Ulti-PET 1.4A:
+
+. Copy `ultipet13a.tcl` and `ultipet13a.xise` to `ultipet14a.tcl` and `ultipet14a.xise`, and the pinout file
+  `pinouts/pinoutUPet13a.ucf` to `pinouts/pinoutUPet14a.ucf`. Adapt the pinout to the new board.
+. In the new `.tcl` file, change `myProject`, `myScript`, the name of the `.ucf` file, and the "Work Directory".
+. In the new `.xise` file, change the name of the `.ucf` file and the "Working Directory".
+. If the board has other signals than the old one, also create a new top level ("shell") file in `vhdl/`, and use it in both
+  project files.
+. Set `HW_VERSION=h14` and `BOARD_REV=h41` in `boardGenerics` in the `.tcl` file, and in the "Generics, Parameters" property of the `.xise` file.
+. Add the new project to the list in `mkbins.sh`. `rebuild.sh` finds it by its `.tcl` file.
+. Build it, and check the result as described below.
+. Add the board to the tables in the `README.md` of `upet_fpga`, and in <<reg-e800>> and <<_programming_the_flash_roms>>
+  in this manual.
+
+Keep to the naming scheme for the project: the model, the two digits of the version, the revision letter, and `hdmi` for the
+HDMI variant. The `flashrom` utility creates the file name it proposes from the identification, following the same scheme.
+
+Other changes need more than new parameters:
+
+* A new *board family* needs a new high nibble in `HWID_L`, its name in the function `id_text` in `vhdl/Top.vhd`, and
+  its file name in `flashrom`.
+* A new *FPGA type* needs a new low nibble in `HWID_L`.
+* When a *new feature* is added that software must be able to detect, assign the next feature version, and set it where
+  `vhdl/Top.vhd` returns the register $e805 of bank `$00`.
+
+==== Checking the result
+
+. Look for the parameters in the synthesis report, for example `ultipet13a/ShellUltra.syr`. It lists them in binary:
+  `HWID_L = "00100001"` and `HW_VERSION = "00010011"` for an Ulti-PET 1.3. This check is important: WebISE ignores a
+  parameter with a wrong name without an error. An FPGA configuration without the parameters may report `UNKNOWN 0.0`.
+. Check in the timing report that all timing constraints are met.
+. Program the configuration flash (see <<_programming_the_flash_roms>>), and power-cycle the board.
+. Show the identification with the program in <<identify-system>>. The text must have the right board revision, and
+  the date of your build.

@@ -11,6 +11,16 @@ The table lists the major steps in the development of the family, newest first.
 | Date | Board / version | Change
 
 | Dec 2026
+| FPGA configuration, boot ROM
+| <<drawing-engine,Drawing engine>> compatible with the Thomson EF9365 and EF9366, and emulation of the "High Speed Graphics" card for the CBM 8032, with the
+  new option HSG CARD in the settings.
+
+| Dec 2026
+| FPGA configuration
+| The FPGA identifies the board: hardware ID, board version and feature version in register bank `$00`, and a text with the
+  board revision and the build date in the banks `$fe` and `$fd` (see <<identify-system>>).
+
+| Dec 2026
 | FPGA configuration
 | Ultra-CPU 3.0A: the second 1 MB of RAM is usable, in banks $20–$2F ($200000–$2fffff):
   extended fast RAM in banks $20–$27, extended video RAM in banks $28–$2F. The low 32k

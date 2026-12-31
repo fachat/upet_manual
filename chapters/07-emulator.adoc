@@ -292,6 +292,46 @@ For example, to run the firmware as on an older FPGA, with the first serial port
 xupet -H UART1,LOW32KFONLY
 ----
 
+[[emu-machine]]
+=== Which machine the emulator reports
+
+Programs can ask the machine what it is (see <<identify-system>>). By default, the emulator answers that it is the
+emulator: the text is `XUPET 0.2` with the build date of the emulator, and the hardware ID is `$af30`.
+
+With the `-M` (`--machine`) option, it reports one of the real boards instead, for example to test a program that
+behaves differently on each board:
+
+----
+xupet -M ultipet13a
+----
+
+The option also sets the hardware options that depend on the board. An `-H` option after `-M` can change
+them again:
+
+[cols="3,3,4",options="header"]
+|===
+| Machine | Reported as | Hardware options
+
+| `emulator` | `XUPET 0.2` | The defaults: `I2C`, `I2CSWITCH`, `HDMI`
+| `micropet30b`, `micropet31a` | `MICROPET 3.0B`, `MICROPET 3.1A` | None of `EXTRAM`, `I2C`, `I2CSWITCH` and `HDMI`
+| `ultracpu14a`, `ultracpu20a`, `ultracpu21a` | `ULTRACPU 1.4A`, `ULTRACPU 2.0A`, `ULTRACPU 2.1A` | None of `EXTRAM`, `I2C`, `I2CSWITCH` and `HDMI`
+| `ultracpu30a`, `ultracpu31a` | `ULTRACPU 3.0A`, `ULTRACPU 3.1A` | `EXTRAM`, `I2C`, `I2CSWITCH`, `HDMI`
+| `ultipet12a`, `ultipet13a`, `ultipet13ahdmi` | `ULTIPET 1.2A`, `ULTIPET 1.3A`, `ULTIPET 1.3AH` | `I2C`
+|===
+
+`-M` always switches off `LOW32KFONLY` and `CPLD`. The other hardware options stay as they are.
+
+In the emulator menu, kbd:[m] on the page with the hardware options selects the next machine. Like the
+other hardware, it is used after a restart, and can be saved.
+
+Some differences remain, whatever machine is selected:
+
+* The feature version is always 0, because the HSG card is not emulated. The boards report 1.
+* The date in the text is the build date of the emulator.
+* The register bank `$fb` of the Ultra-CPU 3.1A, for other bus masters, does not exist.
+
+With the hardware option `CPLD` there are no register banks, and so no identification, as on the real CPLD-based boards.
+
 [[emu-usb]]
 === USB
 

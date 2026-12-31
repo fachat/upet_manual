@@ -17,6 +17,43 @@ the lower 32k of the same 64k of bus memory. Use even page numbers only; this gi
 mapped into the low 32k (see <<issue-low32k-bus-a15>>). It is fixed on the Ultra-CPU 3.0A,
 which uses the mapped A15 for the bus.
 
+[[issue-sdcard-slot]]
+*3.0A and 3.1A: many SD cards do not work in the on-board slot.* U2 (74LVC125), the driver
+between the FPGA and the micro SD slot J2, passes the clock only while the card is selected. A
+card, however, needs at least 74 clocks while it is not selected before it accepts the first
+command. In addition, there are no pull-ups on the card side of U2, so the lines float when they
+are not driven. This will be fixed in 3.1B.
+
+The rework is the same for both revisions. The 3.3V supply is available at U2 pin 14 and J2 pin 4:
+
+. Add three pull-up resistors of 10k each:
++
+[cols="2,2,2",options="header"]
+|===
+| Signal | From | To 3.3V at
+| DAT0 (MISO) | U2 pin 9 | U2 pin 14
+| DAT3 (card select) | U2 pin 11 | U2 pin 14
+| CMD (MOSI) | U2 pin 3 or J2 pin 3 | U2 pin 14 or J2 pin 4
+|===
++
+The one on DAT0 is the most important: the card did not work without it.
+. Cut the trace on the top side directly at U2 pin 4. It ends there, so nothing else is
+  disconnected.
+. Connect U2 pin 4 to U2 pin 7 (GND), so that the clock always reaches the card.
+
+U2 pins 1, 10, 12 and 13 stay connected to the card select. The card then always sees the clock,
+but sees MOSI only while it is selected. This matters because after power-up a card ignores its
+select line, and could take the traffic for the other SPI devices as commands.
+
+The rework has been tested on a 3.0A board, and makes the card work even with an older FPGA
+bitstream and boot ROM. The 3.1A has the same circuit and layout here, but has not been tested yet.
+
+A current FPGA bitstream is still recommended (see <<_programming_the_flash_roms>>). Older ones
+send the boot image out on MOSI during boot, which can block an SD card until it is unplugged. The
+rework protects a card in the on-board slot from this, but not a card in an SD card adapter, as
+its clock and MOSI lines do not go through U2. Do not use the slot and an adapter at the same time, as they share
+the card select and the data line.
+
 === Ultra-Bus
 
 === CBMIO

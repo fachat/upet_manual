@@ -30,9 +30,7 @@ https://github.com/DLehenbauer/cbm-pet-extensions/blob/main/docs/core-standard.m
 for CBM/PET Memory-Mapped Extensions] by Daniel Lehenbauer, which lets software detect and
 identify extension hardware in a way that works across different PET replacement boards.
 
-IMPORTANT: The detection scheme described in this section is the *goal* for the FPGA
-configurations of this family; it is not implemented yet. Currently only bank `$ff`, with
-the registers described in this chapter, is available.
+To just find out which board you have, see <<identify-system>>.
 
 ==== Register banks
 
@@ -41,32 +39,50 @@ the registers described in this chapter, is available.
 | Bank | Contents
 
 | `$00` | Discovery and identification (standard), see below
-| `$e8` | Open bus: reads from $e800–$e80f return `$e8`, writes to $e801–$e80f are ignored. Selected after power-on reset, so the extensions are invisible to existing software until a program selects another bank
+| `$e8` | Open bus: reads from $e800–$e80f return `$e8`, writes to $e801–$e80f are ignored. Selected after reset, so the extensions are invisible to existing software until a program selects another bank
+| `$fb` | Memory window for other bus masters on the CS/A bus. Only on the Ultra-CPU 3.1A
+| `$fc` | Hardware extensions, see <<reg-bank-fc>>. Only in FPGA configurations with the drawing engine
+| `$fd` | Identification text, second part
+| `$fe` | Identification text, first part
 | `$ff` | Micro-/Ulti-PET private registers: memory map, speed, bus and video windows, as described in the rest of this chapter
 |===
 
 Standard banks are allocated from `$00` upwards, private, board-specific banks from `$ff`
-downwards.
+downwards. Selecting a bank that does not exist has no effect. Reading $e800 returns the selected bank.
 
-NOTE: Because the standard selects bank `$e8` at reset, software, including the boot code,
-must write `$ff` to $e800 before it uses the Micro-/Ulti-PET registers at $e801–$e807.
+NOTE: The boot code selects bank `$ff`, so it is always selected in a running PET. The firmware relies on
+this, also in its interrupt routines: the USB driver, for example, uses $e802 and the SPI registers. So a program
+that selects another bank must disable the interrupts first, and select `$ff` again before it enables them.
 
-==== Detecting the extensions
+[[reg-bank-fc]]
+==== Bank $fc: hardware extensions
 
-[source]
+[cols="1,5",options="header"]
+|===
+| Address | Function
+
+| $e801 | Bit 0: enables the emulation of the HSG (High Speed Graphics) card at $af00–$afff, see <<hsg-card>>. Any write also resets the mode register of the
+  card, i.e. shows the normal display. Bits 1–7: unused, write 0
+| $e802–$e80f | Unused, read as 0
+|===
+
+All bits are 0 after reset, and keep their value when another register bank is selected. To find out if the bank
+exists, write `$fc` to $e800 and read it back:
+
 ----
-        LDA #$E8
-        STA $E800       ; select bank $E8 (open bus)
-        LDA $E801
-        CMP #$E8        ; open bus returns $E8
-        BNE not_present
-        LDA #$00
-        STA $E800       ; select bank $00
-        LDA $E801       ; FORMAT
-        CMP #$E2        ; signature of bank $00
-        BNE not_present
-        ...             ; read the hardware ID from $E802-$E805
+        SEI
+        LDA #$FC
+        STA $E800
+        CMP $E800       ; other value: no hardware extensions
+        BNE NONE
+        LDA #1
+        STA $E801       ; HSG card on
+NONE    LDA #$FF
+        STA $E800       ; back to the normal registers
+        CLI
 ----
+
+This does not set up the drawing engine, and does not load the ROM of the card.
 
 ==== Bank $00: identification registers
 
@@ -77,12 +93,13 @@ must write `$ff` to $e800 before it uses the Micro-/Ulti-PET registers at $e801�
 | $e801 | FORMAT | Always `$e2`
 | $e802 | HWID_L | Hardware ID, low byte: board family and FPGA generation, see below
 | $e803 | HWID_H | Hardware ID, high byte: always `$af` for this family
-| $e804 | HW_MAJOR | Board version: major version in the high nibble, minor version in the low nibble, e.g. `$14` for 1.4, `$30` for 3.0
-| $e805 | HW_MINOR | Feature level, see below
-| $e806–$e80e | CAP | Capability bits for standard banks; none are defined yet
-| $e80f | STR_BANK | First private bank holding a printable identification string, or `$00` for none
+| $e804 | HW_MAJOR | Board version: major version in the high nibble, minor version in the low nibble, e.g. `$14` for 1.4, `$31` for 3.1
+| $e805 | HW_MINOR | Feature version, see below
+| $e806–$e80e | CAP | Capability bits for standard banks; none are defined yet, all read 0
+| $e80f | STR_BANK | First bank with the identification text: `$fe`
 |===
 
+[[hwid]]
 *HWID_L* consists of two nibbles:
 
 [cols="1,5",options="header"]
@@ -91,46 +108,151 @@ must write `$ff` to $e800 before it uses the Micro-/Ulti-PET registers at $e801�
 
 | `$0x` | Micro-PET
 | `$1x` | Ultra-CPU
-| `$2x` | Ulti-PET. Also used by an Ultra-CPU when it runs the same FPGA setup as the Ulti-PET (for example ShellUltra)
+| `$2x` | Ulti-PET
+| `$3x` | The `xupet` emulator, unless it is set up to report one of the boards (see <<emu-machine>>)
 |===
 
 [cols="1,5",options="header"]
 |===
 | Low nibble | Hardware generation
 
-| `0` | CPLD. For completeness only: the CPLD is too small to implement this scheme, so this value will not appear in practice
+| `0` | CPLD. For completeness only: the CPLD is too small to implement this scheme, so this value only appears in the emulator, which has no FPGA
 | `1` | Spartan 6 XC6SLX9, as on most boards
-| `2` | Spartan 6 XC6SLX25, as on the Ultra-CPU 3
+| `2` | Spartan 6 XC6SLX25, as on the Ultra-CPU 3.x
 |===
 
-*HW_MINOR* gives the feature level:
+*HW_MINOR* gives the feature version of the FPGA configuration. It does not depend on the board:
 
 [cols="1,5",options="header"]
 |===
 | Value | Features
 
-| `$00` | Black-and-white video, CPLD level
-| `$01` | Colour, with VGA video output
-| `$02` | HDMI video output
-| `$03` | HDMI and additional RAM (Ultra-CPU 3.0; the additional RAM is not used yet)
+| `$00` | No HSG card emulation
+| `$01` | With the drawing engine and the HSG card emulation (register bank `$fc`)
 |===
 
-Examples:
+The boards report these values:
 
-[cols="2,1,1,1",options="header"]
+[cols="3,1,1,3",options="header"]
 |===
-| Board | HWID ($e803/$e802) | HW_MAJOR | HW_MINOR
+| Board | HWID ($e803/$e802) | HW_MAJOR | Text, without the date
 
-| Micro-PET 3.1A | `$af01` | `$31` | `$01`
-| Ulti-PET 1.3A | `$af21` | `$13` | `$01`
-| Ulti-PET 1.3A with HDMI adapter | `$af21` | `$13` | `$02`
-| Ultra-CPU 3.0A | `$af12` | `$30` | `$03`
+| Micro-PET 3.0B | `$af01` | `$30` | `MICROPET 3.0B`
+| Micro-PET 3.1A | `$af01` | `$31` | `MICROPET 3.1A`
+| Ultra-CPU 1.4A | `$af11` | `$14` | `ULTRACPU 1.4A`
+| Ultra-CPU 2.0A | `$af11` | `$20` | `ULTRACPU 2.0A`
+| Ultra-CPU 2.1A | `$af11` | `$21` | `ULTRACPU 2.1A`
+| Ultra-CPU 3.0A | `$af12` | `$30` | `ULTRACPU 3.0A`
+| Ultra-CPU 3.1A | `$af12` | `$31` | `ULTRACPU 3.1A`
+| Ulti-PET 1.2A | `$af21` | `$12` | `ULTIPET 1.2A`
+| Ulti-PET 1.3A | `$af21` | `$13` | `ULTIPET 1.3A`
+| Ulti-PET 1.3A with HDMI adapter | `$af21` | `$13` | `ULTIPET 1.3AH`
 |===
+
+The boards currently all have the feature version `$01`. The emulator reports `$af30`, the version `$02`, the text `XUPET 0.2`, and
+the feature version `$00`. The values identify the FPGA _configuration_: a board revision that
+uses the configuration of an older revision (see <<_programming_the_flash_roms>>) also reports that older
+revision.
+
+FPGA configurations from before 31 December 2026 report placeholder values: the hardware ID `$8180`, or on
+the Ultra-CPU 3.x the correct hardware ID, but another meaning of HW_MINOR and no version in the text.
+
+==== Banks $fe and $fd: identification text
+
+The text is up to 28 characters long, for example `ULTRACPU 3.1A 20261231-1150`. It consists of the model, the board
+revision, and the date and time when the FPGA configuration was built. It only uses characters that are the same in
+ASCII and PETSCII, so you can print it directly.
+
+[cols="1,5",options="header"]
+|===
+| Address | Contents
+
+| $e801–$e80e | 14 characters of the text. A `$00` byte ends the text
+| $e80f | The bank with the next part of the text, or `$00` if there is none
+|===
+
+Always follow $e80f, starting in bank `$00`, instead of using fixed bank numbers.
+
+==== Reading the identification in a program
+
+This routine reads one register from any bank. It disables the interrupts only for the few cycles where another bank is
+selected:
+
+[source]
+----
+; read register X ($01-$0F) of bank A, the value is returned in A
+readreg PHP
+        SEI
+        STA $E800       ; select the bank
+        LDA $E800,X
+        PHA
+        LDA #$FF        ; back to the normal registers
+        STA $E800
+        PLA
+        PLP
+        RTS
+----
+
+Detect the board. It first checks that bank `$ff` is selected, because $e800 is a different register on the CPLD-based boards:
+
+[source]
+----
+; C=0 -> A = HWID_L (board family and generation), C=1 -> not identified
+detect  LDA $E800
+        CMP #$FF
+        BNE no
+        LDA #$00
+        LDX #$01
+        JSR readreg     ; FORMAT
+        CMP #$E2
+        BNE no
+        LDA #$00
+        LDX #$03
+        JSR readreg     ; HWID_H
+        CMP #$AF
+        BNE no
+        LDA #$00
+        LDX #$02
+        JSR readreg     ; HWID_L
+        CLC
+        RTS
+no      SEC
+        RTS
+----
+
+Print the identification text, after a successful `detect`:
+
+[source]
+----
+printid LDA #$00        ; STR_BANK in bank $00
+        LDX #$0F
+        JSR readreg
+next    STA bank
+        CMP #$00
+        BEQ done        ; no more text
+        LDX #$01
+loop    LDA bank
+        JSR readreg
+        CMP #$00
+        BEQ done        ; end of the text
+        JSR $FFD2
+        INX
+        CPX #$0F
+        BNE loop
+        LDA bank
+        JSR readreg     ; X is still $0F, get the next bank
+        JMP next
+done    RTS
+bank    .byte 0
+----
+
+The standard also describes a detection that works with extensions of other manufacturers, and starts with bank
+`$e8`. Do not run it on the CPLD-based boards, where writing to $e800 changes the video mode.
 
 // Note: the standard defines HW_MAJOR/HW_MINOR as a software compatibility version
 // (incremented on breaking / compatible changes). This family uses them as board version
-// and feature level instead, as described above.
-// TODO: the printable ID string (STR_BANK) - which private bank, and what text.
+// and feature version instead, as described above.
+// Source: fpga/README.md (Hardware detection), fpga/vhdl/Top.vhd (id_text, Ctrl_Rd)
 
 [[reg-e801]]
 === $e801 (59393) Memory map control

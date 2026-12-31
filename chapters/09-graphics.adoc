@@ -7,6 +7,73 @@
 === Palettes
 === Bitmap graphics
 === Sprites
+
+[[hsg-programming]]
+=== High speed graphics (HSG card)
+
+The "High Speed Graphics" card was an extension for the CBM 8032, with a Thomson EF9365 or EF9366 graphics processor and a ROM with graphics
+commands for BASIC. The machine emulates it, with BASIC 4.
+
+To use it, set HSG CARD in the settings of the boot menu (see <<settings-screen>>):
+
+* `5`: version A of the card, 512x512 pixels
+* `2`: version B, 512x256 pixels, with two pages
+
+After the start of BASIC, enable the commands with
+
+[source,basic]
+----
+SYS 40960
+----
+
+This program draws a line and a text. A key press goes back to the text screen:
+
+[source,basic]
+----
+10 INIT
+20 DISPLAY(1)
+30 PLOT(1,1,1)
+40 PLOT(0,0.3,0)
+50 CHRSIZ(4,7)
+60 A$="CBM GRAPHICS": CHPLOT(A$,1)
+70 GET K$: IF K$="" THEN 70
+80 DISPLAY(0)
+----
+
+Always enter `SYS 40960` before typing in or loading a program with these commands. Otherwise they give a `SYNTAX ERROR` later, even if
+you enable them then. After `THEN`, a graphics command needs a colon first: `IF A=5 THEN :PLOT(20,0,1)`.
+
+[cols="2,4",options="header"]
+|===
+| Command | Function
+
+| `INIT` | Clear the graphics, and set the default values
+| `CSCR` | Clear the graphics
+| `DISPLAY(i)` | Show the graphics (1) or the text screen (0)
+| `MODE(i)` | Version B only: display page 1 (0, 1) or 2 (2, 3), and draw in page 1 (0, 2) or 2 (1, 3)
+| `MAP(x0,xm,y0,ym)` | Range of the coordinates for `PLOT` and `DPLOT`. Default is 0 to 1. The origin is at the bottom left
+| `PSPACE(x1,x2,y1,y2)` | Part of the screen that is used for the drawing, with 0 to 1 for the full size
+| `PLOT(x,y,p)` | Line to x/y
+| `DPLOT(dx,dy,p)` | Line relative to the current position
+| `IPLOT(x,y,p)`, `IDPLOT(dx,dy,p)` | The same with pixels as coordinates, which is faster
+| `LINTYP(i)` | Line type: 0 solid, 1 dotted, 2 dashed, 3 dash-dot
+| `ICRCL(r,p)` | Circle around the current position, with the radius in pixels
+| `ARCUS(rx,ry,wa,we,p)` | Ellipse, or a part of it; angles in radians
+| `CHPLOT(a$,p)` | Draw a text
+| `CHRSIZ(xs,ys)` | Character size, 1 to 15
+| `CHRORI(i)` | 0 horizontal, 1 horizontal italic, 2 vertical, 3 vertical italic
+| `TSTB(a)` | Read the byte at the current position into the variable a
+| `HCOPY` | Hardcopy on a CBM 8023P printer
+|===
+
+The pen p is 0 to only move, 1 to draw, 2 to erase, and 3 to invert (for lines).
+
+Machine language programs use the registers of the card at $af00–$afff, see <<hsg-card>>. The
+<<drawing-engine,drawing engine>> behind it can also be used without the card, to draw into the
+normal bitmap modes.
+
+Notes on programs for the original card are in <<_software_compatibility>>.
+
 === Redefining the character set
 === Screen geometry and interlace
 === Raster interrupts and split screens

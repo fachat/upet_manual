@@ -150,6 +150,7 @@ per character, and sets r39 to match. Outside of compatibility mode, a program t
 | 4 | Sprite registers for sprites 0–7 (four registers per sprite, see <<sprites>>)
 | 5 | Sprite registers for sprites 8–15 (only in 16-sprite builds)
 | 6 | r64–r71: colours of sprites 0–7; r72–r79: colours of sprites 8–15 (16-sprite builds)
+| 255 | Registers of the <<drawing-engine,drawing engine>> (only when the FPGA has it)
 |===
 
 Writes of any other value to r63 are ignored. Whether the FPGA is built with 8 or 16
@@ -406,6 +407,190 @@ POKE 59520,8: POKE 59521,3    : REM R8: DOUBLE VERTICAL RESOLUTION
 ----
 
 // The cheat sheet gives 21 for HPOS and 110 for VPOS as example values.
+
+[[drawing-engine]]
+=== Drawing engine (EF9365/EF9366)
+
+The drawing engine draws lines, characters and blocks into the video RAM, without using CPU time. It is compatible with the drawing part of
+the Thomson EF9365 and EF9366 graphic display processors, which were used on the <<hsg-card,HSG card>> for the PET.
+
+The engine only draws. To see the picture, set up a bitmap mode that displays the same memory, or use the display switch of the HSG card.
+
+Its registers are at r64–r95 when r63 is 255. To find out if the FPGA has the engine, write 255 to r63 and read it back: without the
+engine, the value is ignored. The feature version in register bank `$00` is 1 or higher as well (see <<reg-e800>>).
+
+NOTE: Save r63 before you change it, and write the old value back when you are done. Other software expects the sprite registers or
+the palette at r64–r95.
+
+==== Registers of the original chip
+
+r64 plus the number of the register in the data sheet of the chip:
+
+[cols="1,1,5",options="header"]
+|===
+| Reg | Name | Function
+
+| r64 | STATUS | Read. Bit 0: no light pen sequence running; bit 1: vertical blanking, i.e. above or below the display window; bit 2: ready for a command;
+  bit 3: X/Y is outside of the drawing window; bits 4–6: interrupt flags for end of light pen sequence, start of vertical blanking, and ready; bit 7: any
+  of bits 4–6. Reading clears bits 4–7
+| r64 | CMD | Write. Starts a command. Ignored while bit 2 of STATUS is 0
+| r65 | CTRL1 | Bit 0: pen down; bit 1: 1 = pen, 0 = eraser; bit 2: no effect; bit 3: cyclic screen, i.e. ignore the upper bits of X and Y instead of not
+  drawing outside of the window; bits 4–6: enable the interrupts of bits 4–6 in STATUS
+| r66 | CTRL2 | Bits 1–0: line type: `00` continuous, `01` dotted, `10` dashed, `11` dotted-dashed; bit 2: tilted characters; bit 3: characters along the
+  vertical axis
+| r67 | CSIZE | Character size: bits 7–4 for X, bits 3–0 for Y; 1–15, or 0 for 16
+| r69 | DELTAX | Length of a line in X direction
+| r71 | DELTAY | Length of a line in Y direction
+| r72/r73 | X | X position, high (4 bits) / low
+| r74/r75 | Y | Y position, high (4 bits) / low. Y counts from the *bottom* of the drawing window
+| r76/r77 | XLP, YLP | Light pen position, always 0
+|===
+
+r68, r70, r78 and r79 are reserved, and read as 255.
+
+==== Commands
+
+[cols="1,4",options="header"]
+|===
+| CMD | Function
+
+| $00 / $01 | Select pen / eraser
+| $02 / $03 | Pen down / up
+| $04 | Clear the screen
+| $05 | X = Y = 0
+| $06 | X = Y = 0, and clear the screen
+| $07 | Clear the screen, CSIZE = $11, all other registers r64–r79 = 0
+| $08 / $09 | Light pen sequence: ends at the end of the next frame, without a position
+| $0a | 5x8 block, in the size of CSIZE
+| $0b | 4x4 block, in the size of CSIZE
+| $0c | Fill the screen with pen or eraser
+| $0d / $0e | X = 0 / Y = 0
+| $0f | Read the byte at X/Y into r89
+| $10–$17 | Line with DELTAX and DELTAY
+| $18–$1f | Same, but uses the larger one of DELTAX and DELTAY for both
+| $20–$7f | Character (ASCII)
+| $80–$ff | Short line: bits 6–5 are DELTAX, bits 4–3 DELTAY (0–3)
+|===
+
+Bits 2–0 of the line commands are the direction. Bit 1 is the sign of X, bit 2 the sign of Y (1 = negative):
+
+[cols="1,3,1,3",options="header"]
+|===
+| Bits 2–0 | Direction | Bits 2–0 | Direction
+
+| `001` | right and up | `000` | right, ignores DELTAY
+| `011` | left and up | `010` | up, ignores DELTAX
+| `101` | right and down | `100` | down, ignores DELTAX
+| `111` | left and down | `110` | left, ignores DELTAY
+|===
+
+After a line, X and Y are at its last dot; after a character, at the start of the next one.
+
+==== Extended registers
+
+The original chip does not have these registers. The commands, including $07, do not change them. After reset, the engine works like an
+EF9365 with one bit per pixel.
+
+[cols="1,5",options="header"]
+|===
+| Reg | Function
+
+| r80 | Base address (bits 8–15) of the drawing window in its bank, i.e. of the top left corner
+| r81 | 64k bank of the video RAM. Bits 2–0: bank; bit 3: upper half of the video RAM (Ultra-CPU 3.x only). When any other bit is set, nothing is
+  drawn. The bitmap modes only display bank 0; the other banks 1–7 can only be shown with the display switch of the HSG card
+| r82 | Pixel size, bits 1–0: 0 = 1 bit, 1 = 2 bits, 2 = 4 bits per pixel. There is no display mode for 4 bits per pixel yet
+| r83 | Pen value, bits 3–0 (1 after reset)
+| r84 | Eraser value, bits 3–0 (0 after reset)
+| r85 | Bits 1–0: drawing window, see below; bit 4: XOR the pen or eraser value with the memory instead of replacing it. Clear and fill always replace
+| r86 | Bytes per line in memory, 0 means 256 (64 after reset)
+| r87/r88 | Height of the drawing window for free size, low / high (2 bits)
+| r89 | Read only: byte that was read by command $0f; 0 if X/Y is outside of the drawing window
+|===
+
+[cols="2,1,1,1,1,1",options="header"]
+|===
+| r85 bits 1–0 | Bytes per line | 1 bit/pixel | 2 bits/pixel | 4 bits/pixel | Lines
+
+| 0: EF9365 | 64 | 512 | 256 | 128 | 512
+| 1: EF9366 | 64 | 512 | 256 | 128 | 256
+| 2: free size | r86 | r86 × 8 | r86 × 4 | r86 × 2 | r87/r88
+|===
+
+The leftmost pixel is in the highest bits of a byte, as in the bitmap modes. With the EF9365 and EF9366 windows, r86 can be larger than 64, to draw
+into a part of a wider screen.
+
+==== Example
+
+512x512 pixels at the start of the video bank, at 50 Hz. This overwrites the character set at $0000. At 60 Hz, only 480 of the 512 lines fit
+on the screen.
+
+....
+r32 = $52     bitmap mode, display enable, registers mapped into memory
+r8  = $83     80 columns, double vertical resolution
+r5  = 64      64 * 8 = 512 pixels      (r1 without memory-mapped registers)
+r6  = 64      64 * 8 = 512 lines
+r9  = 7
+r12 = 0       video memory at $0000
+r13 = 0
+r38 = 17      centred
+r39 = 49
+r26 = $f0     white on black
+
+r63 = 255     drawing engine
+r80 = 0       same address
+r81 = 0
+r64 = $07     clear the screen; wait until r64 bit 2 is 1 after each command
+r65 = $03     pen down
+r69 = 200     DELTAX
+r71 = 100     DELTAY
+r64 = $11     line to 200/100
+....
+
+==== Speed
+
+A line of 256 pixels takes about 38 µs, and clearing 512x512 pixels 2.4 ms. The engine uses the video RAM when the display does not need it.
+The CPU has a lower priority, but only waits when it accesses the video RAM itself.
+
+[[hsg-card]]
+=== HSG card
+
+The "High Speed Graphics" card for the CBM 8032 can be emulated, so that its ROM at $a000 and programs written for it work. The easy way to
+use it is the option HSG CARD in the settings of the boot menu (see <<settings-screen>>), which also loads the ROM. How to use it from BASIC is
+described in <<hsg-programming>>.
+
+The card is enabled with bit 0 of $e801 in register bank `$fc` (see <<reg-bank-fc>>). Then the page $af00–$afff in bank 0
+contains its registers, instead of the RAM or ROM there:
+
+[cols="1,1,5",options="header"]
+|===
+| Address | Access | Function
+
+| $af00–$af0f | write | Mode register, 0 after reset. Bit 0: hardcopy mode, no function here; bit 1: page to draw in (512x256 only); bit 2: 1 = XOR; bit 3: display
+  switch, 1 = graphics, 0 = normal display; bit 4: page to display (512x256 only)
+| $af10–$af1f | read | Bit 0: light pen contact, always 0
+| $af20–$af3f | read | Byte that was read by command $0f, with the leftmost pixel in bit 0, and inverted, i.e. 0 is a set pixel
+| $af70–$af7f | r/w | Registers of the EF9365/EF9366, the same as r64–r79 with r63 = 255
+|===
+
+Other addresses read as 0. This is how the ROM of the card (324381-01, rev. 1b) uses the registers. The memory map in the original manual of the card is different.
+
+The rest is set up in the extended registers of the drawing engine, before the card is used. The boot code does this when HSG CARD is set:
+
+* r85 selects the version of the card: 0 = version A with the EF9365 (512x512), 1 = version B with the EF9366 (512x256, two pages)
+* r80/r81 define the memory for the bitmap, which is always 32k. The boot code uses r81 = 1, i.e. $090000–$097fff in the CPU
+  memory map. The second page of version B starts 16k behind the first one
+* r26 has the two colours of the display
+
+To change the version of the card without going back to the boot menu, write 0 or 1 to r85, then clear the screen. (The registers of the card are
+the same in both versions.)
+
+With the display switch, the Viccy-II shows this bitmap from the next frame on, centred on the screen. The registers for the normal display
+keep their values, and are used again when it is switched back. Only r26, the border colour (r34), the
+palette, the sprites and the video mode (50/60 Hz, TV) are still in effect.
+
+At 60 Hz, about 16 of the 512 lines are not visible at the top and at the bottom (8 of 256).
+
+While RAM is mapped to $a000 with the 8296 memory map ($fff0), the registers of the card are hidden.
 
 === Compatibility
 

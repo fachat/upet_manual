@@ -2,3 +2,12 @@
 == Error Messages
 
 // BASIC errors, DOS/SD-card status messages.
+
+[cols="2,5",options="header"]
+|===
+| Message | Meaning
+
+| `AUTOLOAD ERROR`
+| The program for kbd:[L] in the boot menu could not be loaded: there is no such device or file, the drive reported an error, or
+  the load address is below $0200. Then BASIC is started, so you can check the drive from there. See <<autoload>>.
+|===

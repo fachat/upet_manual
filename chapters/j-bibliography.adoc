@@ -2,3 +2,6 @@
 == Bibliography and Links
 
 // Commodore PET manuals, Steve Gray editor ROM project, 6502.org CS/A pages, X16 docs, repositories.
+
+* Thomson Semiconducteurs, _EF9365, EF9366 Graphic Display Processor_, data sheet. In the `upet_fpga` repository: `docs/EF9365.PDF`
+* _High Speed Graphics for CBM 8032_, instructions for the HSG card. In the `upet_fpga` repository: `docs/hsg-manual-english.pdf`

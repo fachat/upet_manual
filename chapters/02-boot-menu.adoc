@@ -1,7 +1,7 @@
 == The Boot Menu and Settings
 
 // Sources: roms/boot.a65, boot_menu.a65, boot_opts.a65, boot_opts.i65, boot_ser.a65,
-// boot_rom1.a65, iecdispatch.a65, roms/README.md, roms/Keys.md
+// boot_rom1.a65, autoload.a65, iecdispatch.a65, roms/README.md, roms/Keys.md
 
 The Ulti-PET and Micro-PET have no ROM chips. When you switch on, the FPGA loads a small
 boot loader from the SPI flash into RAM. The boot loader copies the character set into
@@ -29,6 +29,7 @@ PRESS KEY FOR BOOT OPTION:
 * BASIC 4, 80 COLUMNS
 * BASIC 4, 8296 (80 COLUMNS)
 
+* AUTOLOAD, SEE SETTINGS
 
 
 USE LEFT-SHIFT FOR ALTERNATE SETTINGS
@@ -36,7 +37,6 @@ USE S FOR SETTINGS, H FOR DEBUG
 
 EDIT ROMS: SJGRAY   USB: A.FACHAT
 SD/FAT32: MIST64, ZEROBYTEORG
-
 
 
 50HZ, TV OFF, VGA    29.12.2026 14:33:05
@@ -57,6 +57,7 @@ you press one of these keys:
 | kbd:[4] | BASIC 4, 40 columns | CBM 4032
 | kbd:[8] | BASIC 4, 80 columns | CBM 8032 / 8096
 | kbd:[6] | BASIC 4, 80 columns with the 8296 memory map | CBM 8296
+| kbd:[L] | A program from disk, see <<autoload>> |
 | kbd:[S] | The settings screen, see <<settings-screen>> |
 | kbd:[H] | The hardware diagnostics, see <<hw-diagnostics>> |
 |===
@@ -108,9 +109,9 @@ keyboard:
 |===
 | Keyboard | Keys accepted in the boot menu | Models available
 
-| PET N-type ("graphics") | kbd:[1] kbd:[2] kbd:[4] kbd:[6] kbd:[8] kbd:[S] kbd:[H], kbd:[LEFT SHIFT] | all
-| PET B-type ("business") | kbd:[4] kbd:[6] kbd:[8] kbd:[S] kbd:[H], kbd:[LEFT SHIFT] | BASIC 4 only
-| C64 keyboard | kbd:[4] kbd:[6] kbd:[8] kbd:[S] kbd:[H], kbd:[LEFT SHIFT] | BASIC 4 only
+| PET N-type ("graphics") | kbd:[1] kbd:[2] kbd:[4] kbd:[6] kbd:[8] kbd:[L] kbd:[S] kbd:[H], kbd:[LEFT SHIFT] | all
+| PET B-type ("business") | kbd:[4] kbd:[6] kbd:[8] kbd:[L] kbd:[S] kbd:[H], kbd:[LEFT SHIFT] | BASIC 4 only
+| C64 keyboard | kbd:[4] kbd:[6] kbd:[8] kbd:[L] kbd:[S] kbd:[H], kbd:[LEFT SHIFT] | BASIC 4 only
 | USB keyboard (experimental) | as N-type, see below | BASIC 4 with USB support
 | Serial terminal | kbd:[4] kbd:[6] kbd:[8] | BASIC 4 only
 |===
@@ -147,7 +148,7 @@ Press kbd:[S] in the boot menu to open the settings screen:
            MICRO-/ULTI-PET
 
 CRSR,SPC, EXIT, RESET, LOAD,SAVE FROM EE
-(SHIFT)-VIDEO MODE, SET CLOCK
+(SHIFT)-VIDEO MODE, SET CLOCK, AUTOLOAD
 
             <--NORMAL---> <--SHIFTED-->
              1 2 4 6 8 X   1 2 4 6 8 X
@@ -161,9 +162,9 @@ SD UNIT
 SER IEC
 UNIT +16
 RS232/I2C
---
 USB HID
 SCREEN COL
+-- MORE --
 
 50HZ, TV OFF, VGA    29.12.2026 14:33:05
 ....
@@ -172,6 +173,9 @@ Each column is one boot menu entry. The left half holds the normal settings, the
 half the alternate (kbd:[LEFT SHIFT]) settings. Each row is one setting. A filled circle
 means the setting is on, a dot means it is off. Settings that do not apply to a model, or
 that need hardware your board does not have, are left blank and cannot be changed.
+
+`-- MORE --` shows that there is a second page. Move the cursor down behind the last setting to get there. It has
+the HSG CARD setting, and the settings for <<autoload>>.
 
 ==== Keys on the settings screen
 
@@ -189,10 +193,12 @@ that need hardware your board does not have, are left blank and cannot be change
 | kbd:[V], kbd:[SHIFT] + kbd:[V] | Select the next or previous video mode, see <<video-mode>>
 | kbd:[C] | Set the clock, see <<set-clock>>
 | kbd:[1] kbd:[2] kbd:[4] kbd:[6] kbd:[8] | Start that model immediately with the settings as shown
+| kbd:[A] | Start <<autoload>> immediately with the settings as shown. In the boot menu this is kbd:[L], but here
+  kbd:[L] loads the settings
 |===
 
 IMPORTANT: Changes are only kept after a reset or power-off if you press kbd:[S].
-Starting a model directly from the settings screen uses your changes once, without
+Starting a model or autoload directly from the settings screen uses your changes once, without
 saving them, which is handy for trying something out.
 
 [[video-mode]]
@@ -264,12 +270,19 @@ does not need to be saved with kbd:[S].
 | 4, 6, 8
 
 | SD-CARD
-| Enable the SD card DOS.
+| Enable the SD card DOS. A card can be inserted at any time: it is detected when a file or
+  the directory is opened. Without a card, commands for this device number go to the
+  IEEE488 or serial IEC drive with the same number; opening a file then takes slightly
+  longer, as the SD card is checked first.
 | 4, 6, 8
 
 | SD UNIT
 | Device number of the SD card: 8, 9, 10 or 11. The SD card takes precedence over any
-  IEEE488 or serial IEC drive with the same device number.
+  IEEE488 or serial IEC drive with the same device number. +
+  *Caveat:* better choose a number that no other drive uses. Sharing the number of an
+  existing drive works, but as long as no card is inserted, access to that drive is slower:
+  the firmware looks for a card each time a file is opened, and on each `PRINT#` (about
+  40 ms each at 1 MHz). Drives with other numbers are not affected.
 | 4, 6, 8
 
 | SER IEC
@@ -300,6 +313,16 @@ does not need to be saved with kbd:[S].
 | SCREEN COL
 | Text colour: `G` green, `A` amber or `W` white, like the different PET monitors.
 | all
+
+| HSG CARD
+| Emulate the "High Speed Graphics" card of the CBM 8032: `5` is 512x512 pixels (EF9365), `2` is 512x256 pixels with
+  two pages (EF9366), a dot is off. Only shown when the FPGA has the drawing engine. In BASIC, enable its commands with
+  `SYS 40960`, see <<hsg-programming>>.
+| 4, 6, 8
+
+| AUTO CONFIG, AUTO UNIT, AUTO DRIVE, AUTO FILE
+| Program to load with kbd:[L] in the boot menu or kbd:[A] on this screen, see <<autoload>>.
+| 
 |===
 
 // TODO(verify): KERNAL/BASIC "enhancements" - list what they actually add.
@@ -311,9 +334,10 @@ these defaults:
 
 * *Normal column*: everything that the model supports is on. The exceptions are SPEED,
   which is 1 MHz, SD UNIT, which is 8, and UNIT +16, which is `S`. The screen colour is
-  white for BASIC 1 and green for all other models.
+  white for BASIC 1 and green for all other models. The HSG card is off.
 * *Shifted column*: everything is off, so you get the original Commodore ROMs at 1 MHz
   with green text.
+* *Autoload*: `AUTOLOAD` from unit 8 without a drive number, using the normal settings of kbd:[8].
 
 ==== Where the settings are stored
 
@@ -321,6 +345,75 @@ The settings are kept in the small EEPROM inside the real-time clock chip on the
 together with a checksum. If the checksum does not match, because the EEPROM is new or
 its contents are damaged, the firmware silently falls back to the defaults. Press
 kbd:[S] on the settings screen once to store a valid set.
+
+[[autoload]]
+=== Autoload: starting a program from disk
+
+Press kbd:[L] in the boot menu, or kbd:[A] on the settings screen, to load a program from disk and start it, without typing any command. This uses the
+settings of one of the other boot menu entries, so you can still choose the BASIC version, the speed and so on.
+
+What to load is defined on the second page of the settings screen (see <<settings-screen>>):
+
+....
+AUTO CONFIG  8
+AUTO UNIT     8
+AUTO DRIVE   NONE
+AUTO FILE    AUTOLOAD
+....
+
+kbd:[SPACE] or kbd:[CRSR RIGHT] selects the next value, kbd:[CRSR LEFT] the previous one. Save them with kbd:[S], like the
+other settings.
+
+[cols="2,5,2",options="header"]
+|===
+| Setting | Meaning | Default
+
+| AUTO CONFIG
+| The boot menu entry to set up: `1`, `2`, `4`, `6` or `8`, or `SHIFT` with one of them for the alternate settings.
+| `8`
+
+| AUTO UNIT
+| Device number of the drive, 8 to 30. The settings SD-CARD, SD UNIT, SER IEC and UNIT +16 of the selected entry decide
+  which drive this is, exactly as for `LOAD` in BASIC. BASIC 1 and 2 can only use IEEE488 drives.
+| `8`
+
+| AUTO DRIVE
+| Drive number `0` to `9`, or `NONE` to not send a drive number.
+| `NONE`
+
+| AUTO FILE
+| Name of the file: `AUTOLOAD`, `LOADER`, or `*`, which usually is the first file on the disk.
+| `AUTOLOAD`
+|===
+
+If the program cannot be loaded, `AUTOLOAD ERROR` is shown for a few seconds. Then BASIC starts as usual.
+
+==== BASIC programs
+
+A program with the load address $0401 is taken as a BASIC program. BASIC is initialised as after switching on, including its
+start message, and then the program is run. When it ends, you are at the normal `READY.` prompt.
+
+As after `LOAD`, the program can find out from which unit and drive it was loaded, to load more files from the same place. With BASIC 2 and 4, the
+unit number is in $d4, the length of the file name in $d1, and its address in $da/$db (BASIC 1: $f1, $ee and $f9/$fa). The name starts with the drive number
+if AUTO DRIVE is set, for example `4:LOADER`. Read the name at the start of the program, as it is overwritten later.
+
+The only difference is that the DOS wedge and the custom start message of the extended editor are not active, as they would
+interfere with the keyboard input of the program. Type `SYS59648` to enable them afterwards.
+
+==== Machine code programs
+
+All other programs are taken as machine code. They are started with a jump to their load address, which must be $0200 or
+above. The ROMs are in place, and speed, video mode, memory map and HSG card are set up, but the init code of the ROMs is not
+called:
+
+* the CPU is in 6502 emulation mode, interrupts are disabled, and the stack is empty
+* the I/O chips are initialised, but their interrupts are disabled
+* the zeropage and the interrupt vectors at $90–$95 are not set. The program must set them before it enables interrupts
+
+NOTE: A machine code program with the load address $0401 needs a BASIC line with a `SYS` at its start, as usual.
+
+NOTE: When the entry for kbd:[LEFT SHIFT] + kbd:[6] uses the original editor ROM, writing to $9000–$9fff only changes the video RAM. So
+nothing can be loaded there.
 
 [[hw-diagnostics]]
 === Hardware diagnostics

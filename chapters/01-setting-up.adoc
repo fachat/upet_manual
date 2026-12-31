@@ -171,3 +171,62 @@ See <<video-mode>>.
 
 For further help, see
 <<_first_power_on_and_diagnostics>>.
+
+[[identify-system]]
+=== Which board and FPGA version do I have?
+
+The FPGA knows which board it was built for, and when. Your machine can show this as a short text, for
+example:
+
+----
+ULTIPET 1.3A 20261231-1150
+----
+
+This is an Ulti-PET, board revision 1.3A, with an FPGA configuration built on 31 December 2026 at
+11:50. An additional `H` after the revision, as in `1.3AH`, means the configuration for the HDMI adapter
+board. The date is missing if the configuration was not built with the build scripts (see
+<<build-fpga>>).
+
+This BASIC program shows the text, the hardware ID, the board version, and the feature version. It is also
+available as `boardid` in the `utilities` folder of the `software` repository (see <<_utility_programs_and_demos>>):
+
+[source,basic]
+----
+10 IF PEEK(59392)<>255 THEN PRINT "NO REGISTER BANKS":END
+20 I=PEEK(59411):POKE 59411,I AND 254
+30 POKE 59392,0:T$="":F=PEEK(59393)
+40 L=PEEK(59394):H=PEEK(59395)
+50 V=PEEK(59396):O=PEEK(59397):B=PEEK(59407)
+60 IF F<>226 OR H<>175 OR B=0 THEN 110
+70 POKE 59392,B
+80 FOR K=59393 TO 59406:C=PEEK(K)
+90 IF C<>0 THEN T$=T$+CHR$(C)
+100 NEXT:B=PEEK(59407):GOTO 60
+110 POKE 59392,255:POKE 59411,I
+120 IF F<>226 OR H<>175 THEN PRINT "BOARD NOT IDENTIFIED":END
+130 PRINT T$
+140 PRINT "HARDWARE ID";L
+150 PRINT "BOARD VERSION";INT(V/16);V AND 15
+160 PRINT "FEATURE VERSION";O
+----
+
+IMPORTANT: Lines 20 and 110 switch the keyboard and clock interrupt off and on again. Do not leave them out: the
+interrupt routine, for example of the USB driver, needs registers that are not available while the
+program reads the identification. The machine does not react to the keyboard in the meantime.
+
+What the program shows:
+
+[cols="2,5",options="header"]
+|===
+| Output | Meaning
+
+| `NO REGISTER BANKS` | A CPLD-based board (Micro-PET 1.x or 2.x, Ultra-CPU up to 1.2B), or not a machine of this family. These boards cannot identify themselves
+| `BOARD NOT IDENTIFIED` | An FPGA configuration, or an emulator, from before 31 December 2026
+| `UP` and two graphics characters or small letters, without a version | An Ultra-CPU 3.x with an older FPGA configuration
+| Hardware ID | 1 = Micro-PET, 17 or 18 = Ultra-CPU, 33 = Ulti-PET, 48 = the `xupet` emulator (see <<emu-machine>>). See <<hwid,Bank $00: identification registers>>
+| Feature version | 0 = no HSG card emulation, 1 = with HSG card emulation
+|===
+
+The `flashrom` utility uses the same information to propose the right file name when you update the FPGA
+configuration (see <<_utility_programs_and_demos>>). How to read the identification in your own
+programs is described in <<reg-e800>>.

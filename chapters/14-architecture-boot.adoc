@@ -93,6 +93,12 @@ have this delay, which is why the PET ROM images and program memory live there.
   in place of the built-in BASIC 4 machine language monitor. It then
   write-protects the ROM area, sets the CPU speed from the settings, puts the 65816 into
   emulation mode and jumps through the RESET vector at $fffc, as a real PET would.
+. *Autoload.* When you pick autoload in the menu (see <<autoload>>), the last step is different. The boot code loads the
+  autoload code from the flash to $0200–$09ff and jumps there, instead of using the RESET vector. This code loads the program
+  with the IEEE488 routines of the KERNAL, from a loop in the stack page, so that all of the memory from $0200 on
+  can be used. For a BASIC program it then changes the cold start code in the (write-protected) ROM area, such that the
+  memory test does not overwrite the program, and that the program is run instead of showing the `READY.` prompt. It then
+  jumps through the RESET vector. The ROM contents are restored before the program runs.
 
 // Note: the header comment in roms/boot.a65 says the boot block copies "the last 2k to
 // $8800"; RUNADDR in the same file is $9000. The text above follows RUNADDR.

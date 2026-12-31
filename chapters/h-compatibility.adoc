@@ -2,3 +2,19 @@
 == Software Compatibility
 
 // What runs and what does not, incl. the video timing limits for demos (see FAQ).
+
+=== Programs for the HSG card
+
+Programs that use the ROM or the registers of the "High Speed Graphics" card work with the option HSG CARD (see <<hsg-programming>>). If a
+program does not run as expected, check these points:
+
+* *Version of the card:* many programs only work with one of the two versions. Programs that draw one page while showing the
+  other one need version B (`2` in the settings).
+* *Keyboard:* games often do not use the KERNAL, but read the matrix of the *business keyboard* directly. With another keyboard, the keys are
+  in other places. A USB keyboard does not work with them at all.
+* *Keyboard timing:* some of them read the columns directly after selecting the row. Keyboards with a controller, and the CBMIO board, need up to
+  20 µs for that, so keys can be missed, or seen as different ones.
+* *CPU speed:* some games wait for the vertical blanking only to start their next step. With a faster CPU, they do several steps in one
+  frame, and run too fast. Try 1 MHz first.
+* *60 Hz:* a few lines at the top and bottom are not visible, and the vertical blanking is shorter, so a program that has to catch it may
+  stop. The card was made for 50 Hz.

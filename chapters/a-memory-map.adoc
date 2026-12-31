@@ -37,6 +37,7 @@ video controller, sprites and DAC DMA cannot read it.
 | 14 | $070000–$077fff | SD card DOS and fast IEC code (mapped as the low 32k of bank 0 when running)
 | 15 | $078000–$07ffff | USB driver, Supermon816, I/O extension driver (mapped as the low 32k when running)
 | 8 | $080000–$08ffff | Video bank: character generators from $080000, screen memory from $088000
+| 9 | $090000–$097fff | Bitmap of the HSG card, only with the option HSG CARD
 |===
 
 "Bank 14" and "bank 15" here are 32k blocks as selected with the low 32k register $e802,
@@ -77,8 +78,8 @@ not 64k CPU banks.
         +----+ $00e000                                   |    |   |    |
         |    |         BASIC 4 ROM image                 |====|   |====|  optional I/O peek-through
         +----+ $00b000                                   +----+   +----+  $00c000
-        |    |         free                              |    |   |    |
-        |    |                                           |    |   |    |  Two sets of 16k pages
+        |    |         free, or HSG card: ROM at $a000,  |    |   |    |
+        |    |         registers at $af00                |    |   |    |  Two sets of 16k pages
         |    |                                           |    |   |    |  mapped from bank 1
         |    |                                           |----|   |----|
         +----+ $009000                                   |    |   |    |  optional screen peek-through

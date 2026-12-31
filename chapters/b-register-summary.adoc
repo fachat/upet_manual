@@ -8,7 +8,10 @@ and <<_peripheral_chips_and_interfaces>>.
 |===
 | Address | Decimal | Name | Function
 
-| $e800 | 59392 | Register bank select | `$ff` = Micro-/Ulti-PET registers; planned: `$00` = identification, `$e8` = open bus (reset)
+| $af00–$af0f | 44800–44815 | HSG card mode | XOR, display switch, pages. All registers at $af00–$afff only when the <<hsg-card,HSG card>> is enabled
+| $af20–$af3f | 44832–44863 | HSG card data | Byte that was read from the bitmap
+| $af70–$af7f | 44912–44927 | HSG card processor | Registers of the EF9365/EF9366
+| $e800 | 59392 | Register bank select | `$ff` = Micro-/Ulti-PET registers, as listed here; `$00` = identification, `$fe`/`$fd` = identification text, `$fc` = hardware extensions, `$fb` = window for other bus masters (Ultra-CPU 3.1A), `$e8` = open bus (reset)
 | $e801 | 59393 | Memory map control | Bank lock, boot map, 8296 enable, write protection
 | $e802 | 59394 | Low 32k bank | Which 32k page is at $0000–$7fff: $00–$0f fast RAM, $10–$1f video RAM, $20–$3f CS/A bus, $40–$5f extended RAM (3.0A)
 | $e803 | 59395 | Speed control | 1 / 2 / 4 MHz / full speed

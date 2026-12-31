@@ -34,9 +34,10 @@ programmer should do.
 // TODO(verify): which socket is which on each board. On the Ultra-CPU, U$4 is the boot flash
 // (test point JP10 "/NFLASH (boot)"), so U$18 is the FPGA configuration flash.
 
-Once the machine runs, you can update the boot flash in the machine itself with the
-`flashrom` utility (see <<_utility_programs_and_demos>>). The FPGA configuration flash is
-only programmed in an external programmer.
+Once the machine runs, you can update both flash chips in the machine itself with the
+`flashrom` utility (see <<_utility_programs_and_demos>>). For the FPGA configuration it proposes the name of the image
+file that matches your board. Still, have an external programmer at hand: with a wrong or incomplete FPGA configuration the machine
+does not start at all.
 
 IMPORTANT: The boot image (`spiimg`) and the FPGA configuration must be *compatible* with
 each other: the firmware uses the registers and features that the FPGA configuration
@@ -90,10 +91,12 @@ flash: their CPLD is programmed directly through its JTAG connector.
 After changing the configuration flash, either power-cycle the board, or close the FPGA
 configuration reload jumper briefly (see <<jumper-settings>>).
 
+To check which configuration is running, and when it was built, see <<identify-system>>.
+
 === Building your own configuration
 
 The configuration is built with Xilinx WebISE 14.7, the last version that supports the
 Spartan 6. The `upet_fpga` repository contains a ready-made WebISE project (`.xise`) for each
-board; open it and generate the programming file. The `mkbins.sh` script then converts the
-result into the `.bin` file for the flash chip. See
-<<_building_fpga_and_firmware_from_source>>.
+board, and a script (`.tcl`) that builds it from the command line. The `mkbins.sh` script then converts the
+result into the `.bin` file for the flash chip. See <<build-fpga>>, also for how to
+configure the build for a new board version.
