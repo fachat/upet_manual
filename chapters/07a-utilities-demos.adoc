@@ -66,6 +66,9 @@ missing. Then enter the name yourself, see the table in <<_programming_the_flash
   the next reset.
 +
 Start it in 40 columns, i.e. with kbd:[4] in the boot menu.
++
+The video mode and the clock can be changed as well, and take effect immediately. Only starting a model or autoload
+is not possible from here; those keys just show the settings again. Leave the program with kbd:[X].
 
 | `geoex`
 | The *geometry explorer*: changes Viccy-II registers, such as the screen position, the

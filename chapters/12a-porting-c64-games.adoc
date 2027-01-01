@@ -316,7 +316,7 @@ The second port does not change with the mode. A bit is 0 when the direction is 
 * *One player, but either port:* use the single mode, and read all lines. Only PA5 has two meanings: fire of the first port, or down of the second
   one. Remember which port was used last: PA0–PA3 only come from the first port, and PA4, PA6 and PA7 only from the second one.
 
-Do not switch between the modes within one scan. The lines only have weak pull-ups, so they need some time to get stable. If you have to switch, do
+Do not switch between the modes within one scan. The lines only have weak pull-ups (and none at all with an S-type VIA, see <<issue-via-s-pullups,Board Revisions and Known Issues>>), so they need some time to get stable. If you have to switch, do
 it in one frame, and read in the next one.
 
 Select the mode with a read-modify-write, as the other bits of this register belong to the serial IEC bus. The POKEs in the peripherals chapter do the same from

@@ -1,5 +1,46 @@
 == Board Revisions and Known Issues
 
+=== Micro-PET, Ulti-PET and PETIO
+
+[[issue-via-s-pullups]]
+*Joystick input with an S-type VIA (W65C22S): pull-ups needed.* Joysticks on the user port only
+connect a line to GND, so something else has to pull the lines of port A (PA0–PA7) high. The boards
+have no pull-up resistors there, and rely on the VIA to do it. Older 6522 chips and the N-type
+*W65C22N* do. The S-type *W65C22S* does not: it only holds the last level of an open line, which can
+be high or low after power-on.
+
+WARNING: If you use a W65C22S as the user port VIA, add a pull-up resistor of 10k to +5V to each of the
+lines PA0–PA7. Check the marking on the chip. As of January 2027, Mouser for example has the N-type only as
+PDIP, which fits the Ulti-PET and the PETIO, but not in the PLCC package that the Micro-PET needs. The BOM
+of the Micro-PET 3.1A lists the S-type.
+
+Without the pull-ups, programs that read the joystick can see all directions and fire as pressed,
+even when no joystick is connected. Typical symptoms are that a game skips its title screen and then does
+not react to any key, while the keyboard works normally in BASIC.
+
+The lines are on pins 2 (PA0) to 9 (PA7) of the VIA, and on the user port:
+
+[cols="2,2,2,3",options="header"]
+|===
+| Board | User port VIA | User port header | Pins for PA0–PA7
+
+| Micro-PET | IC9 (PLCC44) | P3 | C, D, E, F, H, J, K, L
+| Ulti-PET | IC15 (DIP-40) | P5 | C, D, E, F, H, J, K, L
+| PETIO | IC9 (DIP-40) | P3 | C, D, E, F, H, J, K, L
+|===
+
+To test a board, disconnect everything from the user port and the joystick ports, and enter:
+
+[source,basic]
+----
+POKE 59471,0:POKE 59459,255:POKE 59459,0
+PRINT PEEK(59471)
+----
+
+255 is correct. 0 means that the pull-ups are missing.
+
+This will be fixed in the next revision of the boards.
+
 === Ulti-PET
 
 [[issue-low32k-bus-a15]]

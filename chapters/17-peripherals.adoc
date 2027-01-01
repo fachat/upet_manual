@@ -60,6 +60,10 @@ POKE 59484,12 : REM DUAL JOYSTICK
 
 The lines used in each mode, and how to read them, are described in <<porting-joystick>>.
 
+WARNING: With an S-type VIA (W65C22S), the Micro-PET, the Ulti-PET and the PETIO need additional pull-up
+resistors on the user port for joysticks. Without them, games can see a joystick that is always pressed,
+even when none is connected. See <<issue-via-s-pullups,Board Revisions and Known Issues>>.
+
 [[spi]]
 === SPI
 

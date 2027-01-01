@@ -120,6 +120,11 @@ only the socket in its place, as for the flash chips, and you buy the chip separ
 
 WDC chips are available from the usual distributors, for example Mouser.
 
+WARNING: The W65C22 comes as N-type (W65C22N) and as S-type (W65C22S). The N-type
+is hard to get in the PLCC package for the Micro-PET; the PDIP version for the Ulti-PET and the PETIO is still
+available (as of January 2027). If you use the S-type as the user port VIA, order 10k pull-up resistors for
+the joystick input too. See <<issue-via-s-pullups,Board Revisions and Known Issues>>.
+
 [cols="2,5",options="header"]
 |===
 | Board | Parts to source separately
