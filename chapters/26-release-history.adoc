@@ -10,6 +10,19 @@ The table lists the major steps in the development of the family, newest first.
 |===
 | Date | Board / version | Change
 
+| Jan 2027
+| Boot ROM
+| New option HAL PCG in the settings, for the <<hal-pcg,HAL PCG-6500>> emulation. The boot code for BASIC 1 and 2 is now an overlay
+  at the end of the `spiimg` file.
+
+| Jan 2027
+| FPGA configuration
+| Emulation of the <<hal-pcg,HAL PCG-6500>> programmable character generator (register bank `$fc`). New sound path: the DMA
+  sample rate is set in Hz, a <<dac-mixer,mixer>> with volumes in register bank `$fa` runs at a fixed 48 kHz output rate,
+  and the DAC can also be an MCP4822 (12 bits). On the Ultra-CPU 3.0A and 3.1A, the DMA samples are interpolated, the treble
+  roll-off of the DAC is made up for, the output ramps up without a click after power-on, and the PET beeper (user port CB2)
+  also sounds through the DAC. The emulator also emulates the HAL PCG-6500.
+
 | Dec 2026
 | FPGA configuration, boot ROM
 | <<drawing-engine,Drawing engine>> compatible with the Thomson EF9365 and EF9366, and emulation of the "High Speed Graphics" card for the CBM 8032, with the

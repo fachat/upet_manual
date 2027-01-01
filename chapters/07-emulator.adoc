@@ -41,6 +41,43 @@ screen interrupt
 comes every 16.77 ms (640x480 at 60 Hz, with 800 x 524 dots at 25 MHz), which is 17466⅔ bus
 clock cycles.
 
+[[emu-keyboard]]
+=== Keyboard
+
+The emulator types the characters of the host keyboard layout: for example, the key for "!" on your keyboard gives
+"!" on the PET, whatever its position, and with or without Shift.
+
+In the display window, a PET key stays down as long as you hold the key of the host. Games that read the keyboard
+matrix therefore react as on the real machine, and you can hold several keys, for example to move and fire. When you press
+two keys within 0.2 seconds, the first one is released until this time is over, so that fast typing works.
+
+[[emu-key-repeat]]
+==== Key repeat
+
+`--key-repeat` (or `-k`) selects what happens in the display window while you hold a key:
+
+[cols="1,4",options="header"]
+|===
+| Option | Keys that repeat
+
+| `-k off` | None (default). As on the real machine, a key only repeats if the program or the editor ROM does this
+| `-k cursor` | Only the cursor keys
+| `-k all` | All keys, except for Shift
+|===
+
+kbd:[k] in the emulator menu changes the setting while the emulator runs. To keep it for the next time, save the options
+(see <<emu-saved-options>>).
+
+The delay and the speed are those of the key repeat of the host, up to about 17 characters per second. For each repeat, the
+emulator releases the key for a short time and presses it again. Only programs that read the whole keyboard matrix from row 0 on,
+like the editor ROM, see this. For games that read only the rows they need, the key stays down. If a game with its own
+keyboard routine stutters, switch the key repeat off.
+
+The option has no effect on the emulated USB keyboard (see <<emu-usb>>). On the terminal, the host always repeats the keys.
+
+On the terminal (curses), the emulator only receives characters, so each of them is a short press of the key. Use the display window
+for games.
+
 === Keyboard in the boot menu
 
 In the boot menu, the alternate settings are selected with Shift and a digit (e.g. Shift-8).
@@ -53,6 +90,20 @@ menu options 1, 2, 4, 6 and 8 are mapped this way.
 
 This does not apply to the emulated USB keyboard (see <<emu-usb>>), which sends the keys by
 their position, like a real one.
+
+[[emu-window]]
+=== Window size and full screen
+
+The window starts with twice the size of the picture, i.e. 1440x1152 pixels plus the status line. If the screen of the host is
+too small for this, the window gets the largest size that fits on it, together with its borders. You can change the
+size with the mouse. The picture is scaled to the window, and keeps its proportions.
+
+With the `-f` (`--fullscreen`) option, the emulator starts in full screen: the picture uses the whole screen, without window
+borders. To switch between full screen and the window while the emulator runs, press kbd:[Ctrl+P], then kbd:[f].
+
+To start in full screen every time, save the options while it is on (see <<emu-saved-options>>).
+
+`xcbm8032` and `xcsa` have the same option.
 
 [[emu-menu]]
 === The emulator menu
@@ -68,10 +119,12 @@ the emulation.
 
 | kbd:[t] | Switch the trace mode on or off. The trace is written to the log file (`upet.log`)
 | kbd:[h] | Open the page with the hardware options (see <<emu-hardware>>)
+| kbd:[k] | Select the key repeat: off, only the cursor keys, or all keys (see <<emu-key-repeat>>)
 | kbd:[a] | Switch the sound output on or off (see <<emu-sound>>)
 | kbd:[u] | Switch the keys between the USB and the PET keyboard (only with `-U`, see <<emu-usb>>)
 | kbd:[d] | Unplug the USB port, or plug it in again (only with `-U`)
 | kbd:[b] | Switch the status line at the bottom of the window on or off (see <<emu-status-line>>)
+| kbd:[f] | Switch between full screen and the window (see <<emu-window>>)
 | kbd:[c] | Continue the emulation
 | kbd:[v] | Show the screen of the emulated machine, until you press a key
 | kbd:[m] | Open the monitor (see <<emu-monitor>>)
@@ -94,7 +147,7 @@ the menu with the `-e` (`--escape-char`) option, for example `-e o` for kbd:[Ctr
 
 The other emulators of the package have the same menu, without the hardware and USB entries:
 `xcbm8032` and `xcsa` in the window and in the terminal, and `xcbm64`, which has no window, in the
-terminal only. As `xcbm64` has no sound output, it does not have the entry for it either.
+terminal only. `xcbm64` also has no entries for the sound output and the key repeat.
 
 [[emu-saved-options]]
 ==== Saving the options
@@ -105,8 +158,10 @@ kbd:[s] in the menu saves these system options:
 * the breakpoints of the monitor, including the disabled ones
 * the trace mode (`-t`)
 * the key that opens the menu (`-e`)
+* the key repeat (`-k`)
 * the sound output (`-s`)
 * the status line of the window (`--status-line`)
+* full screen (`-f`), but not the size of the window
 
 The emulator loads them at the next start, before it evaluates the command line. An option on the
 command line therefore overrides the saved one, but only for this run, unless you save again. For
@@ -275,6 +330,7 @@ options (see <<emu-saved-options>>).
 | `I2C` | The I2C controller at $e80c–$e80f is fitted, as in the Ultra-CPU 3.0A. This is the default; use `-I2C` to remove it. It is not available with `CPLD`
 | `I2CSWITCH` | The I2C buses are behind a TCA9548A I2C switch at address $70. This is the default. With `-I2CSWITCH`, all I2C devices are on a single bus
 | `HDMI` | A monitor is connected to the HDMI port, and its data can be read through I2C (bus 3 of the switch). This is the default; use `-HDMI` to unplug it
+| `HSG` | The FPGA has the <<drawing-engine,drawing engine>> and emulates the <<hsg-card,HSG card>>. This is the default; use `-HSG` to remove it, as in an FPGA built without them: the Viccy-II does not accept 255 in r63, register bank `$fc` cannot be selected, and the settings screen has no entry HSG CARD. It is not available with `CPLD`
 |===
 
 With `CPLD`, the emulator also uses the timing of the 12.5 MHz system (see above). The
@@ -285,6 +341,13 @@ The emulator has no CS/A bus memory. When $e802 selects the bus, or a value abov
 (above $5f with `EXTRAM`), the low 32k read back as an empty bus and writes are ignored. The
 same goes for the upper 32k and $e80b; the I/O page $e8xx, the video window at $8000 and write
 protection stay as on the real machine.
+
+`HSG` only provides the hardware. To use the card, also set HSG CARD in the settings of the boot menu, as on the real
+machine (see <<hsg-programming>>). To start the emulator without this hardware:
+
+----
+xupet -H -HSG
+----
 
 For example, to run the firmware as on an older FPGA, with the first serial port:
 
@@ -326,7 +389,7 @@ other hardware, it is used after a restart, and can be saved.
 
 Some differences remain, whatever machine is selected:
 
-* The feature version is always 0, because the HSG card is not emulated. The boards report 1.
+* The feature version follows the hardware option `HSG`, not the machine: 1 with it (the default), as all the boards report, and 0 without it.
 * The date in the text is the build date of the emulator.
 * The register bank `$fb` of the Ultra-CPU 3.1A, for other bus masters, does not exist.
 
@@ -429,6 +492,11 @@ up to 64 bytes per packet. A real hub cannot be passed on; use the devices behin
   with `-H CPLD`, but pass on the real machine.
 * Wait states for accesses to video RAM while the video controller reads it are not emulated
   (see <<_timing>>).
+* The <<drawing-engine,drawing engine>> draws each command at once, when it is written. Its STATUS register shows it as
+  busy for about the time the FPGA needs, but the finished picture, and the new X and Y, can already be read in this time. A program that
+  changes registers of the engine while it is still busy can therefore draw something else on the real machine.
+  The engine is not slowed down by the display, and the CPU does not wait for it.
+* The 8296 memory map ($fff0) is not emulated, so it cannot hide the registers of the HSG card.
 * The MAX3421E is only emulated as a USB host. Its peripheral mode, isochronous transfers,
   suspend and resume, and the edge mode of its interrupt output are not emulated. The firmware
   uses none of these.
@@ -449,4 +517,4 @@ between test groups (`-p`), and prints the screen every 200k cycles when it has 
 The reference files are read from the `upetref` directory as drive 8.
 
 With `-U kbd`, the test runner types the keys on the emulated USB keyboard. `make test-usb` in
-`emu/src` tests the USB emulation itself.
+`emu/src` tests the USB emulation itself, and `make test-hsg` the drawing engine and the HSG card.

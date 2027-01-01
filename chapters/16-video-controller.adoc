@@ -267,7 +267,8 @@ each block holds two 4k character sets, selected by the VIA CA2 output as on the
 |===
 
 The boot code loads the PET character sets to $080000, so you can redefine characters by
-writing to the video bank.
+writing to the video bank. It also puts a copy at $082000 for the <<hal-pcg,HAL PCG-6500>>
+emulation. The rest of the lower 32k of the video bank, $084000–$087fff, stays free, e.g. for a bitmap.
 
 [[sprites]]
 === Sprites
@@ -591,6 +592,69 @@ palette, the sprites and the video mode (50/60 Hz, TV) are still in effect.
 At 60 Hz, about 16 of the 512 lines are not visible at the top and at the bottom (8 of 256).
 
 While RAM is mapped to $a000 with the 8296 memory map ($fff0), the registers of the card are hidden.
+
+[[hal-pcg]]
+=== HAL PCG-6500
+
+The PCG-6500 by HAL Laboratory was a programmable character generator for the PET 2001: it
+replaces 64 characters of the character set with characters in RAM, which programs load through
+the user port. Several games were written for it. The FPGA emulates it; the real VIA on the
+PET board stays in place, and nothing needs to be connected to the user port.
+
+The easiest way to switch the card on is the option HAL PCG in the settings of the boot menu, see
+<<_the_boot_menu_and_settings>>. A program can do it with bit 1 of $e801 in register bank `$fc` (see <<reg-bank-fc>>):
+
+----
+        SEI
+        LDA #$FC
+        STA $E800
+        LDA $E801
+        ORA #$02
+        STA $E801       ; HAL PCG-6500 on
+        LDA #$FF
+        STA $E800
+        CLI
+----
+
+While it is on:
+
+* the FPGA watches the writes of the CPU to the port A output register of the VIA ($e841 and
+  $e84f) and to its data direction register ($e843), and loads the characters from there, as
+  the card does. Reads and the other VIA registers do not matter. (The Ultra-CPU 3.0A and 3.1A
+  take the port A pins from their copy of the VIA instead, see the PET beeper in <<dac-mixer,the
+  mixer>>; this makes no difference to programs.)
+* the character data comes from a copy of the character set that the boot code puts into the
+  video bank, instead of the block selected with r28. The programmable characters replace the
+  screen codes $40–$7f of the lower/upper case set (VIA CA2 = 1, POKE 59468,14), i.e. the
+  capital letters and graphics there, and their reverse versions $c0–$ff.
+
+Programs written for the card need nothing else. The user port protocol, for reference (all
+values are the pin levels of PA0–PA7):
+
+[cols="1,1,1,4",options="header"]
+|===
+| PA7 | PA6 | PA5 | Function
+
+| 1 | 1 | x | PA0–PA3 are data bits 4–7
+| 1 | 0 | x | PA0–PA3 are data bits 0–3
+| 0 | 1 | x | PA0–PA3 are address bits 5–8
+| x | x | 0 → 1 | Write the byte, address bits 0–3 from PA0–PA3, bit 4 from PA4
+|===
+
+The address is 8 × (screen code − $40) + line, for screen codes $40–$7f and lines 0–7 (top to
+bottom). Bit 7 of the data is the leftmost pixel. The data and address bits stay as they were
+set last, so they only need to be sent again when they change.
+
+NOTE: The copy is at $082000–$083fff at the moment (the programmable characters at $083400–$0837ff
+and, inverted, at $083c00–$083fff, 16 bytes per character, lines 0–7). This may change in future
+versions, together with the boot code. Programs that only use the card through the user port do
+not notice; do not rely on the address.
+
+Differences to the real card: the characters are only loaded while the emulation is on (the
+card also took them while its display was switched off), and lines 8–15 of the 16-byte characters
+keep the values of the original character set. The sound output of the card (from CB2) is not
+part of this; the PET beeper works as usual (and on the Ultra-CPU 3.0A and 3.1A also comes out
+of the audio output).
 
 === Compatibility
 

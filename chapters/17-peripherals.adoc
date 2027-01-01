@@ -113,11 +113,19 @@ The DAC is available on all FPGA-based boards: the Micro-PET from 3.0B, the Ulti
 the Ultra-CPU from 1.3B. The CPLD-based boards (Micro-PET 1.x and 2.x, Ultra-CPU up to
 1.2B) have no DAC.
 
-The DAC is an MCP4802 with two 8-bit channels, connected to the FPGA by its own SPI lines,
-so it works independently of the other SPI devices. You can write samples directly, or let
-the DMA engine read them from video RAM. The DMA engine has a 16-byte buffer that it fills
-whenever memory bandwidth is free (for example during the horizontal blank) and empties at
-a constant rate, to keep jitter low.
+The DAC chip is an MCP4802 with two 8-bit channels on all boards so far; newer boards get the
+pin-compatible MCP4822 with 12 bits. It is connected to the FPGA by its own SPI lines, so it
+works independently of the other SPI devices.
+
+The sound goes through three parts in the FPGA:
+
+. *DMA sound*: you write samples directly, or let the DMA engine read them from video RAM,
+  at the sample rate you set. The DMA engine has a 16-byte buffer that it fills whenever
+  memory bandwidth is free (for example during the horizontal blank).
+. *Mixer*: adds the DMA sound and the other sound sources, each with its own volume, at a
+  fixed output rate of 48 kHz (see the <<dac-mixer,mixer>> below).
+. *Output stage*: sends each 48 kHz stereo sample to the DAC chip. Both channels change at
+  the same time.
 
 [cols="1,1,5",options="header"]
 |===
@@ -129,16 +137,16 @@ a constant rate, to keep jitter low.
 | $e833 | 59443 | DMA block length, bits 7–0
 | $e834 | 59444 | DMA block length, bits 15–8
 | $e835 | 59445 | DMA block length, bits 18–16
-| $e836 | 59446 | DMA rate, bits 7–0: sample period in units of 64 main clock cycles (see below)
-| $e837 | 59447 | DMA rate, bits 11–8
-| $e83c | 59452 | Channel 0. Write: send a byte to the DAC (not while DMA is active; wait until status bit 7 is clear before the next write). Read: last byte sent
+| $e836 | 59446 | DMA sample rate in Hz, bits 7–0 (see below)
+| $e837 | 59447 | DMA sample rate in Hz, bits 15–8
+| $e83c | 59452 | Channel 0. Write: set the sample value directly (not while the DMA is active). It is taken at the next 48 kHz output sample, so writes can follow each other at any speed; the last value written is played. Read: current sample value
 | $e83d | 59453 | Channel 1. As channel 0
 | $e83e | 59454 a|
 Status (read only):
 
-* bit 7: busy: DMA active, or a byte still being sent to the DAC
+* bit 7: busy: the DMA is active (fetching and playing)
 * bit 6: interrupt active (cleared by writing the control register)
-* bit 5: all bytes fetched, buffer still being sent
+* bit 5: all bytes fetched, the buffer is still being played
 * bits 3–0: number of bytes in the buffer
 | $e83f | 59455 a|
 Control:
@@ -150,26 +158,32 @@ Control:
 * bit 0: start the DMA; reset to 0 when the DMA ends
 |===
 
-*Sample rate.* The DMA sends one sample (one byte, or one byte per channel in stereo)
-every (16 × rate + 1) × 4 cycles of the 54 MHz main clock, so the sample rate is about
-843750 Hz / rate:
+*Sample rate.* $e836/$e837 hold the sample rate in Hz: one sample (one byte, or one byte per
+channel in stereo) is played per period. Values from 1 to 48000 are useful; higher values
+play at 48000 Hz, 0 stops the playback.
 
-[cols="1,1",options="header"]
+[cols="1,1,1",options="header"]
 |===
-| Rate | Sample rate
+| Sample rate | $e837 / $e836 | POKE 59447 / 59446
 
-| 19 | 44408 Hz
-| 38 | 22204 Hz
-| 53 | 15919 Hz
-| 105 | 8036 Hz
-| 1000 | 844 Hz
+| 8000 Hz | $1f / $40 | 31 / 64
+| 11025 Hz | $2b / $11 | 43 / 17
+| 22050 Hz | $56 / $22 | 86 / 34
+| 44100 Hz | $ac / $44 | 172 / 68
+| 48000 Hz | $bb / $80 | 187 / 128
 |===
 
-The rate register has 12 bits. Use at least 3 for mono and at least 6 for stereo or dual
-mono; with smaller values the next sample cuts off the transfer to the DAC.
+The rate is exact on average: the DMA takes its next sample at the 48 kHz output samples, so
+at 8000 Hz each sample is played for exactly six output samples. At rates that do not divide
+48000, a sample is played for one output sample more or less now and then. On the Ultra-CPU 3.0A and
+3.1A, the output instead goes in a straight line from one sample to the next (linear
+interpolation), which sounds less harsh at low sample rates; the sound is one sample later then.
 
-*Data format.* Unsigned 8-bit samples. With the current schematics the output is linear
-between about 10 and 220. To convert a sound file with sox:
+NOTE: Older FPGA versions had a sample period here instead of a rate (about 843750 Hz / value,
+e.g. 105 for 8 kHz). Programs written for them play much too slowly now.
+
+*Data format.* Unsigned 8-bit samples: $80 is the middle (silence). With the current schematics the
+output is linear between about 10 and 220. To convert a sound file with sox:
 
 [source,shell]
 ----
@@ -179,8 +193,8 @@ sox input.wav -t raw -r 8000 -b 8 -e unsigned-integer output.raw
 *Modes:*
 
 * *Mono:* bit 2 = 0; bit 3 selects the channel.
-* *Stereo:* bit 2 = 1, bit 3 = 0. Bytes alternate between channel 0 and 1; each pair is
-  loaded into the DAC at the same time with its /LDAC signal.
+* *Stereo:* bit 2 = 1, bit 3 = 0. Bytes alternate between channel 0 and 1; both channels of a
+  pair change at the same time.
 * *Dual mono:* bit 2 = 1, bit 3 = 1. Mono data sent to both channels.
 
 *Interrupt.* The interrupt fires when the last byte of the block has been read into the
@@ -190,12 +204,50 @@ clears the interrupt; it fires once per block. If the buffer runs empty before t
 byte has been fetched, the output pauses until new data arrives; the DMA only ends when the
 buffer is empty after the last byte.
 
-To restart a DMA block with the same settings:
+To play a block at 8 kHz and restart it with the same settings:
 
 [source,basic]
 ----
+POKE 59446,64:POKE 59447,31
 POKE 59455,PEEK(59455) OR 1
 ----
+
+[[dac-mixer]]
+*Mixer.* The volumes of the sound sources are in register bank `$fa` (see
+<<_register_banks>>): write `$fa` to $e800, then the registers are at $e801–$e80f. Select bank
+`$ff` again afterwards, with interrupts disabled in between.
+
+[cols="1,5",options="header"]
+|===
+| Address | Function (all volumes are `$80` after reset)
+
+| $e800 | Register bank select, reads `$fa`
+| $e801 | DMA sound volume, left (channel 0)
+| $e802 | DMA sound volume, right (channel 1)
+| $e803 | PET beeper volume, left (Ultra-CPU 3.0A/3.1A, see below)
+| $e804 | PET beeper volume, right (Ultra-CPU 3.0A/3.1A)
+| $e805 | SID volume, left (reserved)
+| $e806 | SID volume, right (reserved)
+| $e80f | Output stage (read only): 0 = MCP4802 (8 bits), 1 = MCP4822 (12 bits)
+|===
+
+A volume is a factor of value / 128: `$00` is off, `$40` half, `$80` unchanged, `$ff` almost
+double. The sum of all sources is limited to the output range, so it clips instead of wrapping
+around; when several sources play loudly at the same time, turn their volumes down.
+
+*PET beeper.* On the Ultra-CPU 3.0A and 3.1A, the PET sound also comes out of the DAC: the
+FPGA keeps a copy of the user port VIA of the PET board that follows every access to it, and
+mixes its CB2 output in (the shift register sound of PET programs, POKE 59467,16 and so on).
+High frequencies are filtered as a speaker would, and the resting level of CB2 is taken away,
+so it is silent when no sound plays. The volumes are at $e803/$e804; `$00` switches it off. On
+the other boards, the PET beeper only sounds where the PET board sends it.
+
+*Output stage.* The DAC runs at 48 kHz with its output range fixed at 0–2.048 V. On the 8-bit
+MCP4802 the 16-bit mixer output is reduced to 8 bits with a little added noise (dither), which
+keeps quiet and volume-scaled sounds clean; when a channel has not changed for about 21 ms, the
+noise is switched off, so silence is silent. The Ultra-CPU 3.0A and 3.1A also lift the treble
+a little to make up for the roll-off of the DAC, and ramp the output up slowly after power-on
+instead of starting with a click.
 
 // Note: on the Ultra-CPU the DAC output is not linear with the published schematic.
 // Fix: remove R30 and R32, replace C3 and C10 with 22uF electrolytics (minus to the

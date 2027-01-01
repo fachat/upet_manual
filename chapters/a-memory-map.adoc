@@ -132,6 +132,8 @@ Older FPGA versions only map the 16 fast RAM pages. See <<reg-e802>>.
         |    |         Screen memory (mapped to $8000 in bank 0)
         +----+ $088000
         |    |         free
+        +----+ $084000
+        |    |         Copy of the character generator for the HAL PCG-6500 (may move)
         +----+ $082000
         |    |         Character generator: two sets, 8k, 16 bytes per character
         +----+ $080000

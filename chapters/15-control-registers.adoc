@@ -40,6 +40,7 @@ To just find out which board you have, see <<identify-system>>.
 
 | `$00` | Discovery and identification (standard), see below
 | `$e8` | Open bus: reads from $e800–$e80f return `$e8`, writes to $e801–$e80f are ignored. Selected after reset, so the extensions are invisible to existing software until a program selects another bank
+| `$fa` | Audio mixer: volumes of the sound sources, see <<dac-mixer,the mixer>>
 | `$fb` | Memory window for other bus masters on the CS/A bus. Only on the Ultra-CPU 3.1A
 | `$fc` | Hardware extensions, see <<reg-bank-fc>>. Only in FPGA configurations with the drawing engine
 | `$fd` | Identification text, second part
@@ -61,8 +62,10 @@ that selects another bank must disable the interrupts first, and select `$ff` ag
 |===
 | Address | Function
 
-| $e801 | Bit 0: enables the emulation of the HSG (High Speed Graphics) card at $af00–$afff, see <<hsg-card>>. Any write also resets the mode register of the
-  card, i.e. shows the normal display. Bits 1–7: unused, write 0
+| $e801 a| * Bit 0: enables the emulation of the HSG (High Speed Graphics) card at $af00–$afff, see <<hsg-card>>. Any write also resets the mode register of the
+  card, i.e. shows the normal display.
+* Bit 1: enables the emulation of the HAL PCG-6500 programmable character generator, see <<hal-pcg>>.
+* Bits 2–7: unused, write 0
 | $e802–$e80f | Unused, read as 0
 |===
 

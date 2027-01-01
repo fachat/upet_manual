@@ -30,7 +30,8 @@ in the `spiimg` file, which is written from address 0.
 | $029800 | 4k | BASIC 4 boot overlay
 | $02a800 | 4k | HSG card ROM ($a000; the last page is not used)
 | $02b800 | 2k | Autoload code
-| $02c000 | | End of the image (`spiimg` is 180,224 bytes)
+| $02c000 | 2k | BASIC 1 and 2 boot overlay
+| $02c800 | | End of the image (`spiimg` is 182,272 bytes)
 |===
 
 The editor ROM at $016000 is also used by the hardware diagnostics.

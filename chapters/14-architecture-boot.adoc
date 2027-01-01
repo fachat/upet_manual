@@ -81,7 +81,8 @@ have this delay, which is why the PET ROM images and program memory live there.
 . *Boot code.* This first block loads the rest of the boot code from the flash to $9000
   and runs it. The boot code initialises the control registers (40 columns, 4k video window, 1 MHz), and detects which I/O chips are present
   (UARTs, VIAs, PIAs, SIDs, Viccy version, DAC).
-. *Loading.* It copies the character generator into video RAM at $080000 and loads the
+. *Loading.* It copies the character generator into video RAM at $080000, with a second copy at $082000 for the
+  <<hal-pcg,HAL PCG-6500>> emulation, and loads the
   firmware extensions into fast RAM: the SD card DOS and the fast IEC code into bank 14,
   the USB driver, the I/O extensions (RS232/I2C) and the Supermon816 monitor into block 15.
   See <<_memory_map>> for where they go.
@@ -89,7 +90,7 @@ have this delay, which is why the PET ROM images and program memory live there.
   (see <<_the_boot_menu_and_settings>>).
 . *Starting the PET.* When you pick a model, it copies the BASIC, KERNAL and editor ROM
   images into bank 0 ($b000–$ffff, or $c000–$ffff for BASIC 1 and 2), skipping the I/O
-  window at $e800–$e8ff. For BASIC 4 it patches the extensions in, including Supermon816
+  window at $e800–$e8ff. BASIC 1 has its own character set, which replaces both copies in the video RAM. For BASIC 4 it patches the extensions in, including Supermon816
   in place of the built-in BASIC 4 machine language monitor. It then
   write-protects the ROM area, sets the CPU speed from the settings, puts the 65816 into
   emulation mode and jumps through the RESET vector at $fffc, as a real PET would.

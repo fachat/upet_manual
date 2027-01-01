@@ -175,7 +175,7 @@ means the setting is on, a dot means it is off. Settings that do not apply to a 
 that need hardware your board does not have, are left blank and cannot be changed.
 
 `-- MORE --` shows that there is a second page. Move the cursor down behind the last setting to get there. It has
-the HSG CARD setting, and the settings for <<autoload>>.
+the HSG CARD and HAL PCG settings, and the settings for <<autoload>>.
 
 ==== Keys on the settings screen
 
@@ -320,7 +320,12 @@ does not need to be saved with kbd:[S].
   `SYS 40960`, see <<hsg-programming>>.
 | 4, 6, 8
 
-| AUTO CONFIG, AUTO UNIT, AUTO DRIVE, AUTO FILE
+| HAL PCG
+| Emulate the HAL PCG-6500 programmable character generator on the user port, see <<hal-pcg>>. Switch it off for programs that
+  use the user port for something else, as they could change the characters. Only shown when the FPGA has the emulation.
+| all
+
+| AUTO CONFIG, AUTO UNIT, AUTO DRIVE, AUTO CD:/, AUTO FILE
 | Program to load with kbd:[L] in the boot menu or kbd:[A] on this screen, see <<autoload>>.
 | 
 |===
@@ -334,10 +339,10 @@ these defaults:
 
 * *Normal column*: everything that the model supports is on. The exceptions are SPEED,
   which is 1 MHz, SD UNIT, which is 8, and UNIT +16, which is `S`. The screen colour is
-  white for BASIC 1 and green for all other models. The HSG card is off.
+  white for BASIC 1 and green for all other models. The HSG card and the HAL PCG-6500 are off.
 * *Shifted column*: everything is off, so you get the original Commodore ROMs at 1 MHz
   with green text.
-* *Autoload*: `AUTOLOAD` from unit 8 without a drive number, using the normal settings of kbd:[8].
+* *Autoload*: `AUTOLOAD` from unit 8 without a drive number and without `CD:/`, using the normal settings of kbd:[8].
 
 ==== Where the settings are stored
 
@@ -358,6 +363,7 @@ What to load is defined on the second page of the settings screen (see <<setting
 AUTO CONFIG  8
 AUTO UNIT     8
 AUTO DRIVE   NONE
+AUTO CD:/    .
 AUTO FILE    AUTOLOAD
 ....
 
@@ -381,6 +387,13 @@ other settings.
 | Drive number `0` to `9`, or `NONE` to not send a drive number.
 | `NONE`
 
+| AUTO CD:/
+| When on, the command `CD:/` is sent to the drive first, to change to the root directory. Use it with drives that have
+  subdirectories and are not reset together with the computer: after a reset, the drive may still be in the subdirectory of the
+  last game. If AUTO DRIVE is set, the number is included, for example `CD4:/`. Drives that do not know the command ignore
+  it, and the program is loaded as usual.
+| off
+
 | AUTO FILE
 | Name of the file: `AUTOLOAD`, `LOADER`, or `*`, which usually is the first file on the disk.
 | `AUTOLOAD`
@@ -403,7 +416,7 @@ interfere with the keyboard input of the program. Type `SYS59648` to enable them
 ==== Machine code programs
 
 All other programs are taken as machine code. They are started with a jump to their load address, which must be $0200 or
-above. The ROMs are in place, and speed, video mode, memory map and HSG card are set up, but the init code of the ROMs is not
+above. The ROMs are in place, and speed, video mode, memory map, HSG card and HAL PCG-6500 are set up, but the init code of the ROMs is not
 called:
 
 * the CPU is in 6502 emulation mode, interrupts are disabled, and the stack is empty
