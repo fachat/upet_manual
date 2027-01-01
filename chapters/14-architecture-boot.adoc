@@ -80,7 +80,7 @@ have this delay, which is why the PET ROM images and program memory live there.
   its reset vector.
 . *Boot code.* This first block loads the rest of the boot code from the flash to $9000
   and runs it. The boot code initialises the control registers (40 columns, 4k video window, 1 MHz), and detects which I/O chips are present
-  (UARTs, VIAs, PIAs, SIDs, Viccy version, DAC).
+  (UARTs, VIAs, PIAs, SIDs, Viccy version, DAC). It also mutes the PET speaker, in case a program left it on.
 . *Loading.* It copies the character generator into video RAM at $080000, with a second copy at $082000 for the
   <<hal-pcg,HAL PCG-6500>> emulation, and loads the
   firmware extensions into fast RAM: the SD card DOS and the fast IEC code into bank 14,
