@@ -1,0 +1,158 @@
+
+; Second test boot block for the Ulti-PET: reports through the address where
+; the CPU stops, so no screen is needed.
+;
+; Replaces the 256 byte IPL block at flash address 0. The FPGA loads it to
+; $00ff00 in Fast RAM, and the CPU runs it from there. No stack, no subroutines.
+;
+; Phase 1 only uses Fast RAM (banks 0-7), no video RAM and no I/O except the
+; two register writes the normal IPL also makes:
+;   patterns $00, $ff, $55, $aa and an address pattern on $002000-$007fff,
+;   then every bank 0-7 gets its own value at $0N1000 and is read back.
+;
+; Variant A (default): stops after phase 1.
+; Variant B (xa -DVARIANT_B): after phase 1 passed, one write to video RAM
+;   ($089000), some instructions from Fast RAM, then stops.
+;
+; The CPU stops with STP: RDY stays high, VDA and VPA low, and the address
+; bus shows the address of the STP + 1. See the listing (or the manual,
+; "Troubleshooting") for the addresses of the labels below.
+
+	*= $ff00
+
+ACC	=$10		; error bits, $10-$14 patterns, $15 banks
+TMP	=$20
+BPTR	=$22		; $22-$24 long pointer for the bank test
+PTR	=$28		; $28-$2a long pointer to Fast RAM bank 0
+
+vreset	.(
+	sei
+	clc
+	xce			; native mode
+	sep #%00110000
+	.as
+	.xs
+	lda #$ff
+	sta $e800		; UPET register bank, as in iplldr
+	stz $e801		; as in iplldr
+
+	rep #%00010000
+	.xl
+
+	ldx #$1f
+clr	stz ACC,x
+	dex
+	bpl clr
+
+	ldx #0
+pt	lda pattab,x
+	ldy #$2000
+pw	sta [PTR],y
+	iny
+	cpy #$8000
+	bne pw
+	ldy #$2000
+pr	lda [PTR],y
+	eor pattab,x
+	ora ACC,x
+	sta ACC,x
+	iny
+	cpy #$8000
+	bne pr
+	inx
+	cpx #4
+	bne pt
+
+	; address pattern: low byte xor high byte of the address
+	ldy #$2000
+aw	rep #%00100000
+	.al
+	tya
+	sep #%00100000
+	.as
+	sta TMP
+	xba
+	eor TMP
+	sta [PTR],y
+	iny
+	cpy #$8000
+	bne aw
+	ldy #$2000
+ar	rep #%00100000
+	.al
+	tya
+	sep #%00100000
+	.as
+	sta TMP
+	xba
+	eor TMP
+	eor [PTR],y
+	ora ACC+4
+	sta ACC+4
+	iny
+	cpy #$8000
+	bne ar
+
+	; banks: write the bank number to $0N1000, N = 7..0, read back
+	lda #$10
+	sta BPTR+1		; BPTR = 0 from clr
+	lda #7
+bw	sta BPTR+2
+	sta [BPTR]
+	dec
+	bpl bw
+
+	lda #7
+	sta BPTR+2
+br	lda [BPTR]
+	cmp BPTR+2
+	bne f_bank
+	dec BPTR+2
+	bpl br
+
+	lda ACC+0
+	bne f_00
+	lda ACC+1
+	bne f_ff
+	lda ACC+2
+	bne f_55
+	lda ACC+3
+	bne f_aa
+	lda ACC+4
+	bne f_addr
+
+#ifdef VARIANT_B
+	; one write to video RAM, then fetches from Fast RAM again
+	lda #$5a
+	sta $089000
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+	nop
+#endif
+
+p_ok	stp			; everything passed
+	nop
+f_00	stp			; Fast RAM error with $00
+	nop
+f_ff	stp			; ... with $ff
+	nop
+f_55	stp			; ... with $55
+	nop
+f_aa	stp			; ... with $aa
+	nop
+f_addr	stp			; ... with the address pattern
+	nop
+f_bank	stp			; a bank 0-7 does not keep its own value
+	.)
+
+pattab	.byt $00,$ff,$55,$aa
+
+	.dsb $fffa-*,$ea
+	.word vreset		; NMI
+	.word vreset		; RESET
+	.word vreset		; IRQ/BRK (the IPL overwrites $ffff with $00)

@@ -274,6 +274,9 @@ board emulates two 16550-compatible UARTs in its FPGA, at the same addresses. UA
 shared with the UEXT connector. A jumper connects UART 2 to the USB-to-serial converter on
 the USB-C power connector instead.
 
+NOTE: The receive line of UART 2 has no pull-up on the Ulti-PET up to the 1.3A. When it is not
+connected, noise can cause random input; see <<issue-uart2-rx-open>>.
+
 [cols="1,2,3",options="header"]
 |===
 | Offset | Register | Note

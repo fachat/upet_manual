@@ -1,0 +1,190 @@
+
+; Fast RAM / video RAM test boot block for the Ulti-PET (HAS_CPU_NBE boards)
+;
+; Replaces the 256 byte IPL block at the start of the boot flash (flash
+; address 0). The FPGA loads it to $00ff00 in Fast RAM (and video RAM $0ff00),
+; and the CPU runs it from the reset vector.
+;
+; No stack is used and no subroutines are called, so a broken stack page
+; does not stop the test.
+;
+; Memory map at reset on the Ulti-PET (boot = 0):
+;   banks $00-$07 = Fast RAM, banks $08-$0f = video RAM
+;   Viccy reset defaults: screen at video RAM $9000, character set at $0000,
+;   16 bytes per character, no attributes, white on black.
+;
+; The character set is built so that every row of character N is N itself:
+; every screen cell shows its byte value as 8 vertical stripes
+; (bit 7 left). Character 0 is empty, $ff is a solid block.
+;
+; Screen, first row (cell numbers count from 0 at the left):
+;   0-7   reference stripes: bit 7, 6, ... 0
+;   9     solid block: the test has started
+;   10    pass counter, changes on every pass
+;   12-16 Fast RAM  $002000-$007fff error bits, patterns $00,$ff,$55,$aa,address
+;   17    Fast RAM bank test: bit N set = bank N ($0N1000) does not keep its value
+;   20-24 video RAM $082000-$087fff error bits, patterns $00,$ff,$55,$aa,address
+; The rest of the screen is not cleared and keeps its random contents.
+; Error cells collect over all passes: an empty cell is good, a stripe is a
+; data bit that was wrong at least once.
+
+	*= $ff00
+
+ACC	=$10		; error bits, $10-$14 Fast RAM, $15 banks, $18-$1c video RAM
+TMP	=$20
+BPTR	=$22		; $22-$24 long pointer for the bank test
+PTR	=$28		; $28-$2a long pointer to the memory under test
+MEM	=$2a		; bank of the memory under test, 0 or 8; also the ACC offset
+PASS	=$2e
+
+SCREEN	=$089000
+CHARSET	=$080000
+
+vreset	.(
+	sei
+	clc
+	xce			; native mode
+	sep #%00110000
+	.as
+	.xs
+	lda #$ff
+	sta $e800		; UPET register bank, as in iplldr
+	stz $e801		; as in iplldr
+
+	rep #%00010000
+	.xl
+
+	; clear the variables
+	ldx #$1f
+clr	stz ACC,x
+	dex
+	bpl clr
+
+	; character set: every byte = its offset / 16
+	ldx #0
+cset	rep #%00100000
+	.al
+	txa
+	lsr
+	lsr
+	lsr
+	lsr
+	sep #%00100000
+	.as
+	sta CHARSET,x
+	inx
+	cpx #$2000
+	bne cset
+
+	; reference stripes and start marker
+	ldx #0
+ref	lda reftab,x
+	sta SCREEN,x
+	inx
+	cpx #12
+	bne ref
+
+	; ---------------------------------
+loop	stz MEM			; Fast RAM first, then video RAM
+
+mt	ldx MEM			; MEM+1 is 0
+pt	lda pattab,x
+	ldy #$2000
+pw	sta [PTR],y
+	iny
+	cpy #$8000
+	bne pw
+	ldy #$2000
+pr	lda [PTR],y
+	eor pattab,x
+	ora ACC,x
+	sta ACC,x
+	iny
+	cpy #$8000
+	bne pr
+	inx
+	txa
+	and #3
+	bne pt
+
+	; address pattern: low byte xor high byte of the address
+	ldy #$2000
+aw	rep #%00100000
+	.al
+	tya
+	sep #%00100000
+	.as
+	sta TMP
+	xba
+	eor TMP
+	sta [PTR],y
+	iny
+	cpy #$8000
+	bne aw
+	ldy #$2000
+ar	rep #%00100000
+	.al
+	tya
+	sep #%00100000
+	.as
+	sta TMP
+	xba
+	eor TMP
+	eor [PTR],y
+	ora ACC,x
+	sta ACC,x
+	iny
+	cpy #$8000
+	bne ar
+
+	lda MEM
+	eor #8
+	sta MEM
+	bne mt
+
+	; ---------------------------------
+	; Fast RAM banks: write the bank number to $0N1000, N = 7..0, read back
+	lda #$10
+	sta BPTR+1		; BPTR = 0 from clr
+	lda #7
+bw	sta BPTR+2
+	sta [BPTR]
+	dec
+	bpl bw
+
+	stz TMP
+	lda #7
+	sta BPTR+2
+br	asl TMP
+	lda [BPTR]
+	cmp BPTR+2
+	beq bok
+	inc TMP
+bok	dec BPTR+2
+	bpl br
+	lda TMP
+	ora ACC+5
+	sta ACC+5
+
+	; ---------------------------------
+	; show the results
+	ldx #15
+show	lda ACC,x
+	sta SCREEN+12,x
+	dex
+	bpl show
+
+	inc PASS
+	lda PASS
+	sta SCREEN+10
+
+	jmp loop
+	.)
+
+reftab	.byt $80,$40,$20,$10,$08,$04,$02,$01,$00,$ff,0,0
+pattab	.byt $00,$ff,$55,$aa,0,0,0,0,$00,$ff,$55,$aa
+
+	.dsb $fffa-*,$ea
+	.word vreset		; NMI
+	.word vreset		; RESET
+	.word vreset		; IRQ/BRK (the IPL overwrites $ffff with $00)

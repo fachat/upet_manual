@@ -43,6 +43,31 @@ This will be fixed in the next revision of the boards.
 
 === Ulti-PET
 
+[[issue-uart2-rx-open]]
+*UART 2 (TTL serial) receive line open: the boot menu does not appear.* The receive input (RX) of
+the second UART (UART 2, $e828, see <<_serial_rs232_and_ttl>>) goes to the TTL serial header and the
+UEXT connector, and has no pull-up. When nothing drives it, it picks up noise, and the UART
+receives random bytes. The boot menu listens on both serial interfaces (see <<serial-boot>>), so
+every byte causes an interrupt. They can come faster than the interrupt routine runs: the
+machine then shows the cleared screen, or random characters or coloured blocks, and never the menu.
+The /IRQ line of the CPU stays low. Touching the pins of the TTL serial header often makes the menu
+appear. The fault comes and goes, as it depends on the noise.
+
+* *Ulti-PET 1.1 and 1.2*: these boards cannot connect UART 2 to the USB-C connector. On these
+  boards the boot menu, and the start of BASIC 4 with the serial line as keyboard, switch off the
+  receive interrupt of UART 2, so they only listen on the first serial interface. This only
+  affects the boot: a program can still open UART 2 as usual (see <<serial-devices>>), which
+  switches its receive interrupt on again. With nothing connected, it may then receive random
+  bytes. This needs a boot ROM (`spiimg`) from January 2027 on, and an FPGA configuration
+  with the <<_bank_00_identification_registers,board identification>>, from 31 December 2026 on. With older
+  versions, add a pull-up as for the 1.3A.
+* *Ulti-PET 1.3A*: either connect UART 2 to the USB-to-serial converter with the jumpers (the
+  converter then drives RX), or, when UART 2 is not connected to anything else, fit a pull-up
+  resistor (10k) from RX of UART 2 to the supply voltage of the UART. If you use the port with
+  hardware handshake, do the same for its open handshake inputs (CTS, DSR).
+* *From the 1.4*: UART 2 will have weak pull-ups on its inputs, so it idles when nothing is
+  connected.
+
 [[issue-low32k-bus-a15]]
 *Low 32k mapped to the CS/A bus: A15 not mapped.* When the low 32k bank register $e802
 maps the CS/A bus into the low 32k ($20–$3f), the bus gets its address line A15 directly from

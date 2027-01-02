@@ -12,6 +12,12 @@ The table lists the major steps in the development of the family, newest first.
 
 | Jan 2027
 | Boot ROM
+| The boot code reads the board identification of the FPGA. On the Ulti-PET 1.1 and 1.2 the boot menu no longer listens
+  on the second serial interface, whose open receive line could keep the menu from showing
+  (see <<issue-uart2-rx-open>>).
+
+| Jan 2027
+| Boot ROM
 | New option HAL PCG in the settings, for the <<hal-pcg,HAL PCG-6500>> emulation. The boot code for BASIC 1 and 2 is now an overlay
   at the end of the `spiimg` file.
 

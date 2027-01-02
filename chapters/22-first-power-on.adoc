@@ -6,4 +6,202 @@
 === What you should see
 [[burnin-tests]]
 === The hardware diagnostics (burn-in tests)
+[[troubleshooting]]
 === Troubleshooting
+
+[[ts-no-boot]]
+==== No boot menu: black screen or random characters
+
+If the screen shows a stable picture but no boot menu, the FPGA is configured and produces
+video, but the CPU never got far enough to initialise the screen. A black screen, or 80x25
+random characters or blocks (in black and white, or in random colours), is the contents of the
+video RAM after power-on, or what a CPU running random code left there.
+
+Work through the start-up sequence in order. Each step needs the one before it:
+
+. *Reset.* /RES must go high after power-on, and after you release the reset button. The
+  FPGA keeps all of its logic in reset while /RES is low, video output included, so a screen
+  that stays black until you press reset points to the reset circuit (the DS1813, the
+  shift-lock reset circuit, the reset button). Measure /RES at the CPU (pin 40) and at the
+  FPGA. Also check that the FPGA configuration is done (DONE pin high) before /RES goes
+  high: an FPGA that starts after the reset is over never sees it.
+. *FPGA configuration.* HSYNC and VSYNC at the VGA connector show that the FPGA is
+  configured.
+. *Boot block load.* After each reset the FPGA reads the first 256 bytes of the boot flash
+  (see <<boot-process>>). The boot flash /CS (pin 1) is low for about 300 µs, with a
+  clock on CLK (pin 6) and data on DO (pin 2). During the same time the FPGA writes the
+  block into fast RAM: CPU_NBE is high (so BE at the CPU, pin 36, is low), and the fast RAM
+  and video RAM selects are both active.
+. *CPU.* PHI2 (pin 37) must have a clock, RDY (pin 2) and BE (pin 36) must be high after
+  the load, and SYNC (pin 7) and the address lines must toggle.
+
+If the boot code loads all its parts from the flash (a series of flash /CS bursts of up to
+a few hundred milliseconds each), but the menu does not appear and /IRQ at the CPU (pin 4)
+stays low, an interrupt source is not cleared. On the Ulti-PET, check the receive line of
+UART 2 first, see <<issue-uart2-rx-open>>.
+
+NOTE: FPGA configurations from before 19 October 2026 load the boot block into the video
+RAM only. The CPU then runs it from there, CPU_NBE stays low, and the fast RAM select is
+not active during the load. Keep this in mind when you compare measurements with the
+description above, and when you use the RAM test boot blocks below.
+
+For the Ulti-PET, these FPGA pins are useful for measurements (TQG144 package); for the
+other boards, see the `pinouts` folder of the `upet_fpga` repository:
+
+[cols="2,1,1",options="header"]
+|===
+| Signal | Ulti-PET 1.2A | Ulti-PET 1.3A
+
+| /RES (input) | P117 | P94
+| CPU_NBE (high = CPU off the bus, inverted to BE at the CPU) | P100 | P100
+| /FRAMSEL (fast RAM select) | P120 | P127
+| /VRAMSEL (video RAM select) | P59 | P81
+|===
+
+[[ts-halted-cpu]]
+==== Reading a halted CPU
+
+A CPU that runs into random code often ends on a WAI ($cb) or STP ($db) instruction,
+because both occur in random data. Both leave the CPU in internal cycles: VDA and VPA are
+both low, and the address bus shows the address of the instruction plus one.
+
+* *WAI*: the 65816 pulls RDY low itself.
+* *STP*: RDY stays high.
+
+A halt at the same address on every reset points to a wrong byte that is always read the same
+way, for example a shorted data line. A halt at a different address on every reset points to
+a data or control line that is open, or to two chips driving the data bus at the same time.
+
+The RAM test boot blocks below use STP on purpose, to report their result through the
+address where the CPU stops.
+
+[[ts-ramtest]]
+==== RAM test boot blocks
+
+When the CPU does not get to the boot menu, the boot code cannot help with the diagnosis.
+The RAM test boot blocks replace the first 256 bytes of the boot flash, the block that the
+FPGA loads after reset. They run directly from that block, use no stack and no subroutines,
+and need nothing else from the flash.
+
+[cols="1,3",options="header"]
+|===
+| Image | What it does
+
+| `spiimg-ramtest2a`
+| Tests fast RAM only, and reports the result through the address where the CPU stops. No
+  video RAM and no screen needed.
+
+| `spiimg-ramtest2b`
+| As `ramtest2a`, but after fast RAM has passed it writes one byte to the video RAM, and
+  runs more instructions from fast RAM before it stops. Shows whether video RAM writes
+  disturb the next instruction fetches.
+
+| `spiimg-ramtest`
+| Tests fast RAM and video RAM in an endless loop, and shows the results on the screen.
+|===
+
+They use the memory layout after reset of the FPGA configurations from 19 October 2026 on,
+with the boot block loaded into fast RAM: banks $00–$07 are fast RAM, banks $08–$0f video
+RAM. Use them with a current FPGA configuration, not on the Ultra-CPU 1.4A.
+
+===== Building the images
+
+The sources are in the `code/diag` folder of this manual. Assemble them with `xa` (the
+`-w` option enables the 65816 opcodes), and put the block in front of a normal `spiimg`:
+
+[source,shell]
+----
+xa -w -XMASM -P ramtest2a.lst -o ramtest2a.bin ramtest2.a65
+xa -w -XMASM -DVARIANT_B -P ramtest2b.lst -o ramtest2b.bin ramtest2.a65
+xa -w -XMASM -P ramtest.lst -o ramtest.bin ramtest.a65
+
+for t in ramtest2a ramtest2b ramtest; do
+	(cat $t.bin; tail -c +257 spiimg) > spiimg-$t
+done
+----
+
+Each `.bin` file must be exactly 256 bytes. Program the resulting image into the boot flash
+from address 0, as the normal `spiimg` (see <<_programming_the_flash_roms>>). When you are
+done, program the normal `spiimg` again.
+
+===== Reading ramtest2a and ramtest2b
+
+The test writes the patterns $00, $ff, $55, $aa and an address pattern (low byte xor high
+byte of the address) to fast RAM $002000–$007fff, and reads each one back. Then it writes
+its own number to $0N1000 in each bank N = 0–7, and reads all of them back, which finds
+upper address lines that are shorted or open. It finishes after a few seconds, with an STP
+at an address that says what happened. The address bus shows that address plus one:
+
+[cols="1,1,3",options="header"]
+|===
+| ramtest2a | ramtest2b | Meaning
+
+| $ff9e | $ffac | Everything passed (for `ramtest2b` including the video RAM write)
+| $ffa0 | $ffae | Fast RAM error with $00
+| $ffa2 | $ffb0 | Fast RAM error with $ff
+| $ffa4 | $ffb2 | Fast RAM error with $55
+| $ffa6 | $ffb4 | Fast RAM error with $aa
+| $ffa8 | $ffb6 | Fast RAM error with the address pattern
+| $ffaa | $ffb8 | A bank 0–7 does not keep its own value
+|===
+
+These addresses are those of the versions in this manual; if you change the source, take
+them from the `.lst` listing. Reset the machine a few times, and check whether the result
+stays the same:
+
+* *Always the same error address*: the pattern shows what is wrong. Errors with $00 and $ff
+  point to a data line stuck low or high, errors with only $55 or $aa to two neighbouring
+  data lines shorted together, and errors with only the address pattern or the bank test to
+  the address lines.
+* *A random address, different on every reset*: the CPU cannot run the boot block from fast
+  RAM. Either the block does not arrive there (check CPU_NBE, BE and the fast RAM selects
+  during the load, see <<ts-no-boot>>), or it cannot be read back reliably: check the
+  data, address and control pins of the fast RAM chips for open joints and bridges.
+* *ramtest2a passes, but ramtest2b stops at a random address*: fast RAM works, but the
+  CPU goes astray after a video RAM write. Look at the data bus, and at the video RAM side.
+
+===== Reading ramtest
+
+This test builds its own character set in the video RAM: every row of character N is the
+byte N, so every screen cell shows its byte value as 8 vertical stripes, bit 7 on the left.
+Character $00 is empty, $ff a solid block. It only writes the first row of the screen; the
+rest keeps its random contents.
+
+[cols="1,3",options="header"]
+|===
+| Cell (from 0 on the left) | Meaning
+
+| 0–7 | Reference stripes for bit 7, 6, ... 0
+| 9 | Solid block: the test has started
+| 10 | Pass counter, changes on every pass
+| 12–16 | Fast RAM $002000–$007fff: error bits with $00, $ff, $55, $aa, address pattern
+| 17 | Fast RAM banks: a stripe in bit N means bank N does not keep its own value
+| 20–24 | Video RAM $082000–$087fff: error bits with $00, $ff, $55, $aa, address pattern
+|===
+
+The error cells collect the wrong bits over all passes. Empty error cells with a running
+pass counter mean that the memory passes. If the first row never appears, the CPU stopped:
+read the address where it stopped, see <<ts-halted-cpu>>, and compare it with the listing.
+
+// TODO(verify): ramtest and ramtest2b have not been run on a working board yet;
+// ramtest2a was confirmed on an Ulti-PET 1.2A (stops at $ff9e).
+
+===== Sources
+
+.ramtest2.a65 (ramtest2a, and ramtest2b with -DVARIANT_B)
+[%collapsible]
+====
+[source,asm]
+----
+include::../code/diag/ramtest2.a65[]
+----
+====
+
+.ramtest.a65
+[%collapsible]
+====
+[source,asm]
+----
+include::../code/diag/ramtest.a65[]
+----
+====

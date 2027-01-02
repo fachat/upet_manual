@@ -139,6 +139,10 @@ another computer connected to the serial port:
 After that, the serial line acts as the keyboard, and screen output, as far as it can
 be translated to ASCII, is send back over the serial line.
 
+The boot menu also listens on the second serial interface (UART 2, TTL serial), except on
+the Ulti-PET 1.1 and 1.2. On those boards its receive line is open when nothing is connected, and
+random input from it could keep the boot menu from showing, see <<issue-uart2-rx-open>>.
+
 [[settings-screen]]
 === The settings screen
 
